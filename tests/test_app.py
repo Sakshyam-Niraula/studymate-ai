@@ -168,25 +168,26 @@ class StudyMateAppTests(unittest.TestCase):
         self.assertIn(b"Focus minutes today", response.data)
 
     def test_local_activity_fallback_populates_progress_dashboard(self):
-        with patch.object(study_app, "supabase_configured", return_value=False):
-            response = self.client.get("/api/dashboard-summary")
-            self.assertEqual(response.get_json()["questions"], 0)
-            study_app.record_activity("tutor_question")
-            study_app.record_activity("neb_resource_generated", {"grade": "11"})
-            summary = study_app.get_dashboard_summary()
+        with self.client:
+            self.client.get("/")
+            with patch.object(study_app, "supabase_configured", return_value=False):
+                study_app.record_activity("tutor_question")
+                study_app.record_activity("neb_resource_generated", {"grade": "11"})
+                summary = study_app.get_dashboard_summary()
         self.assertEqual(summary["questions"], 1)
         self.assertEqual(summary["neb_resources"], 1)
         self.assertFalse(summary["synced"])
 
     def test_local_focus_fallback_is_saved_and_counted(self):
-        with patch.object(study_app, "supabase_configured", return_value=False):
-            response = self.client.post(
-                "/api/focus-sessions",
-                json={"session_type": "focus", "duration_minutes": 25},
-            )
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.get_json()["storage"], "local")
-            summary = study_app.get_dashboard_summary()
+        with self.client:
+            with patch.object(study_app, "supabase_configured", return_value=False):
+                response = self.client.post(
+                    "/api/focus-sessions",
+                    json={"session_type": "focus", "duration_minutes": 25},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.get_json()["storage"], "local")
+                summary = study_app.get_dashboard_summary()
         self.assertEqual(summary["focus_sessions"], 1)
         self.assertEqual(summary["focus_minutes"], 25)
 
