@@ -2109,6 +2109,9 @@ def admin_metrics():
             "pdf_uploads": 0, "tutor_questions": 0, "quizzes": 0,
             "neb_resources": 0, "flashcard_sets": 0, "notes": 0, "summaries": 0,
         }
+        ai_successes = 0
+        ai_failures = 0
+        response_times = []
         for row in activities:
             user_id = row.get("user_id")
             if user_id:
@@ -2131,7 +2134,16 @@ def admin_metrics():
             }.get(row.get("activity_type"))
             if key:
                 counts[key] += 1
+            if row.get("activity_type") == "ai_request_succeeded":
+                ai_successes += 1
+                try:
+                    response_times.append(int((row.get("metadata") or {}).get("duration_ms", 0)))
+                except (TypeError, ValueError):
+                    pass
+            elif row.get("activity_type") == "ai_request_failed":
+                ai_failures += 1
         focus_minutes = sum(int(row.get("duration_minutes", 0)) for row in focus_rows)
+        average_response_ms = round(sum(response_times) / len(response_times)) if response_times else 0
         return {
             "success": True,
             "active_workspaces_7d": len(active_users),
@@ -2139,6 +2151,9 @@ def admin_metrics():
             "feedback_received": len(feedback_rows),
             "focus_sessions": len(focus_rows),
             "focus_minutes": focus_minutes,
+            "ai_requests_succeeded": ai_successes,
+            "ai_requests_failed": ai_failures,
+            "average_ai_response_ms": average_response_ms,
             "sampled": any(len(rows) >= 10000 for rows in (activities, sessions, focus_rows, feedback_rows)),
             **counts,
         }, 200
