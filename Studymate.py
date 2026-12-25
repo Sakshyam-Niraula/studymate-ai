@@ -9,6 +9,7 @@ import uuid
 import time
 import random
 import secrets
+import requests
 
 
 # =========================================================
@@ -170,6 +171,84 @@ def get_user_folder():
     os.makedirs(folder, exist_ok=True)
 
     return folder
+
+
+def supabase_configured():
+    return bool(
+        os.environ.get("SUPABASE_URL")
+        and os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    )
+
+
+def supabase_headers(extra=None):
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    headers = {
+        "apikey": key,
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json",
+    }
+    if extra:
+        headers.update(extra)
+    return headers
+
+
+def persist_study_session(filename, extracted_text, page_count, pdf_path):
+    """Persist a student's private PDF and extracted text when Supabase is configured."""
+    if not supabase_configured():
+        return False
+
+    base_url = os.environ["SUPABASE_URL"].rstrip("/")
+    user_id = get_user_id()
+    object_path = f"{user_id}/{uuid.uuid4().hex}.pdf"
+    storage_url = f"{base_url}/storage/v1/object/studymate-pdfs/{object_path}"
+
+    with open(pdf_path, "rb") as source:
+        upload_response = requests.post(
+            storage_url,
+            headers=supabase_headers({"Content-Type": "application/pdf", "x-upsert": "false"}),
+            data=source.read(),
+            timeout=25,
+        )
+    if upload_response.status_code not in (200, 201):
+        app.logger.error("Private PDF storage failed: status=%s", upload_response.status_code)
+        return False
+
+    row = {
+        "user_id": user_id,
+        "filename": filename,
+        "extracted_text": extracted_text,
+        "page_count": page_count,
+        "storage_path": object_path,
+        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    response = requests.post(
+        f"{base_url}/rest/v1/study_sessions?on_conflict=user_id",
+        headers=supabase_headers({"Prefer": "resolution=merge-duplicates,return=minimal"}),
+        json=row,
+        timeout=20,
+    )
+    if response.status_code not in (200, 201, 204):
+        app.logger.error("Study session database save failed: status=%s", response.status_code)
+        requests.delete(storage_url, headers=supabase_headers(), timeout=15)
+        return False
+    return True
+
+
+def load_persisted_study_text():
+    if not supabase_configured():
+        return None
+    base_url = os.environ["SUPABASE_URL"].rstrip("/")
+    response = requests.get(
+        f"{base_url}/rest/v1/study_sessions",
+        headers=supabase_headers(),
+        params={"user_id": f"eq.{get_user_id()}", "select": "extracted_text", "limit": "1"},
+        timeout=12,
+    )
+    if response.status_code != 200:
+        app.logger.warning("Could not load persisted study session: status=%s", response.status_code)
+        return None
+    rows = response.json()
+    return rows[0].get("extracted_text") if rows else None
 
 
 def get_material_path():
@@ -417,6 +496,7 @@ def upload():
         pdf.save(filepath)
         extracted_parts = []
         extracted_length = 0
+        page_count = 0
 
         with fitz.open(filepath) as document:
             if document.needs_pass:
@@ -432,6 +512,7 @@ def upload():
                     error=f"Please upload a PDF with no more than {MAX_PDF_PAGES} pages."
                 )
 
+            page_count = document.page_count
             for page_number, page in enumerate(document, start=1):
                 page_text = page.get_text()
                 remaining = MAX_STUDY_TEXT_CHARS - extracted_length
@@ -468,8 +549,13 @@ def upload():
             "w",
             encoding="utf-8"
         ) as file:
-
             file.write(text)
+
+        # Supabase is optional during rollout; local fallback keeps the app available.
+        try:
+            persist_study_session(safe_filename, text, page_count, filepath)
+        except Exception:
+            app.logger.exception("Supabase persistence failed; using temporary local session.")
 
         print("==============================")
         print("PDF UPLOAD SUCCESS")
@@ -524,13 +610,15 @@ def get_study_material():
         return None
 
     try:
+        persisted_text = load_persisted_study_text()
+        if persisted_text:
+            return persisted_text
 
         with open(
             material_path,
             "r",
             encoding="utf-8"
         ) as file:
-
             return file.read()
 
     except Exception as e:
