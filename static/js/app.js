@@ -235,6 +235,63 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     };
 
+    // Site-wide feedback form.
+    const siteFeedbackForm = document.getElementById("site-feedback-form");
+    const siteFeedbackStatus = document.getElementById("site-feedback-status");
+    const siteFeedbackSubmit = document.getElementById("site-feedback-submit");
+
+    siteFeedbackForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const feedbackType = document.getElementById("site-feedback-type")?.value;
+        const details = document.getElementById("site-feedback-details")?.value.trim();
+
+        if (!details) {
+            if (siteFeedbackStatus) {
+                siteFeedbackStatus.textContent = "Please enter a message.";
+                siteFeedbackStatus.classList.add("error");
+            }
+            return;
+        }
+
+        if (siteFeedbackSubmit) {
+            siteFeedbackSubmit.disabled = true;
+            siteFeedbackSubmit.textContent = "Sending…";
+        }
+
+        try {
+            const response = await fetch("/feedback", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    feedback_type: feedbackType,
+                    details,
+                    page: window.location.pathname
+                })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Feedback could not be sent.");
+            }
+
+            if (siteFeedbackStatus) {
+                siteFeedbackStatus.textContent = data.message;
+                siteFeedbackStatus.classList.remove("error");
+            }
+            siteFeedbackForm.reset();
+        } catch (error) {
+            if (siteFeedbackStatus) {
+                siteFeedbackStatus.textContent = error.message || "Please try again.";
+                siteFeedbackStatus.classList.add("error");
+            }
+        } finally {
+            if (siteFeedbackSubmit) {
+                siteFeedbackSubmit.disabled = false;
+                siteFeedbackSubmit.innerHTML =
+                    'Send feedback <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>';
+            }
+        }
+    });
+
     // Reveal elements as they enter the viewport.
     const revealElements = document.querySelectorAll(
         ".action-card, .tool-card, .upload-panel, .chat-panel"
