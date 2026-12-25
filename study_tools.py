@@ -104,6 +104,12 @@ SOURCE MATERIAL:
                 cards=[],
             ), 502
 
+    saved_resource = core.save_study_resource(
+        tool_name,
+        spec["title"],
+        cards if tool_name == "flashcards" else output,
+        {"source": "uploaded_pdf"},
+    )
     core.record_activity(f"{tool_name}_generated")
 
     return render_template(
@@ -112,4 +118,5 @@ SOURCE MATERIAL:
         error=None,
         output=output,
         cards=cards,
+        saved_resource=saved_resource,
     )
