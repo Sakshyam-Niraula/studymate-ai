@@ -75,7 +75,7 @@ if not api_key:
 client = genai.Client(api_key=api_key) if api_key else None
 
 # Primary model
-MODEL_NAME = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
+MODEL_NAME = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 FALLBACK_MODEL_NAME = os.environ.get(
     "GEMINI_FALLBACK_MODEL",
     "gemini-3.5-flash-lite"
