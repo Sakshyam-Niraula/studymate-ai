@@ -297,50 +297,50 @@ def load_quiz():
 # FEEDBACK
 # =========================================================
 
-def save_feedback(feedback_type, details=""):
-    feedback_file = os.path.join(
-        get_user_folder(),
-        "feedback.json"
-    )
-
+def save_feedback(feedback_type, details="", page="/"):
+    """Save feedback to Supabase; use a clearly temporary fallback only when unconfigured."""
     entry = {
         "user_id": get_user_id(),
-        "type": feedback_type,
-        "details": details.strip()[:1000]
+        "feedback_type": feedback_type,
+        "details": (details or "").strip()[:1000],
+        "page": (page or "/")[:200],
     }
 
+    if supabase_configured():
+        try:
+            base_url = os.environ["SUPABASE_URL"].rstrip("/")
+            response = requests.post(
+                f"{base_url}/rest/v1/user_feedback",
+                headers=supabase_headers({"Prefer": "return=minimal"}),
+                json=entry,
+                timeout=12,
+            )
+            if response.status_code in (200, 201, 204):
+                return "persistent"
+            app.logger.error(
+                "Supabase feedback save failed: status=%s",
+                response.status_code,
+            )
+            return False
+        except requests.RequestException:
+            app.logger.exception("Supabase feedback request failed.")
+            return False
+
+    # Local fallback is for local development only; Vercel files are ephemeral.
+    feedback_file = os.path.join(get_user_folder(), "feedback.json")
     try:
         existing = []
-
         if os.path.exists(feedback_file):
-            with open(
-                feedback_file,
-                "r",
-                encoding="utf-8"
-            ) as file:
+            with open(feedback_file, "r", encoding="utf-8") as file:
                 existing = json.load(file)
-
             if not isinstance(existing, list):
                 existing = []
-
         existing.append(entry)
-
-        with open(
-            feedback_file,
-            "w",
-            encoding="utf-8"
-        ) as file:
-            json.dump(
-                existing,
-                file,
-                indent=2,
-                ensure_ascii=False
-            )
-
-        return True
-
-    except Exception as e:
-        print("FEEDBACK ERROR:", e)
+        with open(feedback_file, "w", encoding="utf-8") as file:
+            json.dump(existing, file, indent=2, ensure_ascii=False)
+        return "temporary"
+    except (OSError, json.JSONDecodeError):
+        app.logger.exception("Local feedback save failed.")
         return False
 
 
@@ -1670,7 +1670,10 @@ def feedback():
     allowed_feedback = {
         "helpful",
         "incorrect",
-        "report"
+        "report",
+        "suggestion",
+        "bug",
+        "other",
     }
 
     if (
@@ -1686,7 +1689,8 @@ def feedback():
 
     saved = save_feedback(
         feedback_type,
-        details
+        details,
+        request.referrer or "/",
     )
 
     if not saved:
@@ -1698,6 +1702,10 @@ def feedback():
         }, 500
 
     messages = {
+
+        "suggestion": "Thanks for the suggestion. It has been received.",
+        "bug": "Thanks for reporting the bug. It has been received.",
+        "other": "Thanks for your feedback. It has been received.",
 
         "helpful": (
             "Thanks! Your feedback helps "
@@ -1717,8 +1725,12 @@ def feedback():
 
     return {
         "success": True,
-        "message":
+        "message": (
             messages[feedback_type]
+            if saved == "persistent"
+            else "Thanks! This feedback is stored only temporarily because Supabase is not configured."
+        ),
+        "storage": saved,
     }, 200
 
 
