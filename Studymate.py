@@ -168,6 +168,12 @@ def beta_limit_message(kind):
             "Thanks for testing StudyMate!"
         )
 
+    if kind == "neb":
+        return (
+            f"You have reached the Student Beta limit of {MAX_NEB_GENERATIONS} NEB generations for this session. "
+            "Thanks for testing StudyMate!"
+        )
+
     return (
         f"You have reached the Student Beta limit of {MAX_QUIZ_GENERATIONS} quiz generations for this session. "
         "Thanks for testing StudyMate!"
