@@ -1357,7 +1357,7 @@ STUDY MATERIAL:
 STUDENT QUESTION:
 {question}
 """
-    answer = ask_gemini(prompt)
+    answer = ask_gemini(prompt, fast=True)
 
     if is_ai_error(answer):
         return respond(answer=answer, status=503, usage=usage)
