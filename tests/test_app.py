@@ -276,6 +276,23 @@ class StudyMateAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.get_json()["success"])
 
+    def test_resource_api_rejects_invalid_resource_id(self):
+        response = self.client.delete("/api/resources/not-a-uuid")
+        self.assertEqual(response.status_code, 400)
+
+    def test_successful_chat_is_saved_to_history(self):
+        with patch.object(study_app, "get_study_material", return_value="Photosynthesis converts light energy into chemical energy."), patch.object(
+            study_app, "ask_gemini", return_value="It converts light energy into chemical energy."
+        ), patch.object(study_app, "save_study_resource", return_value={"id": str(uuid.uuid4()), "storage": "local"}) as save:
+            response = self.client.post("/ask", data={"question": "Explain photosynthesis"})
+        self.assertEqual(response.status_code, 200)
+        save.assert_called_once_with(
+            "chat",
+            "Explain photosynthesis",
+            {"question": "Explain photosynthesis", "answer": "It converts light energy into chemical energy."},
+            {"source": "ai_tutor"},
+        )
+
     def test_delete_my_data_removes_local_workspace(self):
         with self.client.session_transaction() as session:
             user_id = session["user_id"]
