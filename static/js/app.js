@@ -638,62 +638,85 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Saved resource library
+    // Persistent study history (chats, summaries, flashcards, notes and practice).
     const resourceList = document.getElementById("saved-resource-list");
+    const historyFilter = document.getElementById("history-filter");
+    let savedResources = [];
+
     const loadSavedResources = async () => {
         if (!resourceList) return;
         try {
             const response = await fetch("/api/resources");
-            if (!response.ok) throw new Error("Saved resources could not be loaded.");
+            if (!response.ok) throw new Error("Study history could not be loaded.");
             const data = await response.json();
-            resourceList.replaceChildren();
-            const resources = Array.isArray(data.resources) ? data.resources : [];
-            if (!resources.length) {
-                resourceList.appendChild(createText("p", "activity-empty", "Your saved notes, flashcards and practice sets will appear here."));
-                return;
-            }
-            resources.forEach(resource => {
-                const card = createText("article", "saved-resource-card");
-                const heading = createText("div", "saved-resource-heading");
-                const info = createText("div", "saved-resource-info");
-                info.appendChild(createText("span", "saved-resource-type", String(resource.resource_type || "study resource").replaceAll("_", " ")));
-                info.appendChild(createText("strong", "", resource.title || "Saved study resource"));
-                info.appendChild(createText("time", "", resource.created_at ? new Date(resource.created_at).toLocaleString() : ""));
-                const actions = createText("div", "saved-resource-actions");
-                const openButton = createText("button", "secondary-button", "Open");
-                openButton.type = "button";
-                const deleteButton = createText("button", "text-danger-button", "Delete");
-                deleteButton.type = "button";
-                actions.append(openButton, deleteButton);
-                heading.append(info, actions);
-                const preview = createText("pre", "saved-resource-preview");
-                preview.hidden = true;
-                preview.textContent = typeof resource.content === "string" ? resource.content : JSON.stringify(resource.content, null, 2);
-                openButton.addEventListener("click", () => {
-                    preview.hidden = !preview.hidden;
-                    openButton.textContent = preview.hidden ? "Open" : "Close";
-                });
-                deleteButton.addEventListener("click", async () => {
-                    if (!window.confirm("Delete this saved resource?")) return;
-                    deleteButton.disabled = true;
-                    try {
-                        const result = await fetch("/api/resources/" + encodeURIComponent(resource.id), { method: "DELETE" });
-                        const body = await result.json();
-                        if (!result.ok || !body.success) throw new Error(body.message || "Could not delete this resource.");
-                        card.remove();
-                        if (!resourceList.children.length) resourceList.appendChild(createText("p", "activity-empty", "No saved resources yet."));
-                    } catch (error) {
-                        window.alert(error.message);
-                        deleteButton.disabled = false;
-                    }
-                });
-                card.append(heading, preview);
-                resourceList.appendChild(card);
-            });
+            savedResources = Array.isArray(data.resources) ? data.resources : [];
+            renderSavedResources();
         } catch (error) {
             resourceList.replaceChildren(createText("p", "neb-error", error.message));
         }
     };
+
+    const renderSavedResources = () => {
+        if (!resourceList) return;
+        const selectedType = historyFilter?.value || "all";
+        const resources = savedResources.filter(resource => {
+            if (selectedType === "all") return true;
+            if (selectedType === "neb") return String(resource.resource_type || "").startsWith("neb");
+            return resource.resource_type === selectedType;
+        });
+        resourceList.replaceChildren();
+        if (!resources.length) {
+            resourceList.appendChild(createText("p", "activity-empty", "Nothing here yet. Your generated study material and AI chats will appear here."));
+            return;
+        }
+        resources.forEach(resource => {
+            const card = createText("article", "saved-resource-card");
+            const heading = createText("div", "saved-resource-heading");
+            const info = createText("div", "saved-resource-info");
+            const type = String(resource.resource_type || "study resource").replaceAll("_", " ");
+            info.appendChild(createText("span", "saved-resource-type", type));
+            info.appendChild(createText("strong", "", resource.title || "Saved study resource"));
+            info.appendChild(createText("time", "", resource.created_at ? new Date(resource.created_at).toLocaleString() : ""));
+            const actions = createText("div", "saved-resource-actions");
+            const openButton = createText("button", "secondary-button", "Open");
+            openButton.type = "button";
+            const deleteButton = createText("button", "text-danger-button", "Delete");
+            deleteButton.type = "button";
+            actions.append(openButton, deleteButton);
+            heading.append(info, actions);
+            const preview = createText("pre", "saved-resource-preview");
+            preview.hidden = true;
+            const content = resource.content;
+            if (content && typeof content === "object" && !Array.isArray(content) && content.question && content.answer) {
+                preview.textContent = "You asked:\n" + content.question + "\n\nStudyMate answered:\n" + content.answer;
+            } else if (typeof content === "string") {
+                preview.textContent = content;
+            } else {
+                preview.textContent = JSON.stringify(content, null, 2);
+            }
+            openButton.addEventListener("click", () => {
+                preview.hidden = !preview.hidden;
+                openButton.textContent = preview.hidden ? "Open" : "Close";
+            });
+            deleteButton.addEventListener("click", async () => {
+                if (!window.confirm("Delete this saved history item?")) return;
+                deleteButton.disabled = true;
+                try {
+                    const result = await fetch("/api/resources/" + encodeURIComponent(resource.id), { method: "DELETE" });
+                    const body = await result.json();
+                    if (!result.ok || !body.success) throw new Error(body.message || "Could not delete this item.");
+                    savedResources = savedResources.filter(item => item.id !== resource.id);
+                    renderSavedResources();
+                } catch (error) {
+                    window.alert(error.message);
+                    deleteButton.disabled = false;
+                }
+            });
+            card.append(heading, preview);
+            resourceList.appendChild(card);
+        });
+    };
+    historyFilter?.addEventListener("change", renderSavedResources);
     document.getElementById("refresh-resources")?.addEventListener("click", loadSavedResources);
     loadSavedResources();
 
