@@ -74,12 +74,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const lines = String(source || "").replace(/&#x20;/gi, " ").replace(/\r/g, "").split("\n");
         let list = null;
         const inline = (node, text) => {
-            const re = /\*\*(.+?)\*\*|\*(.+?)\*/g;
+            const re = /\*\*(.+?)\*\*|\*(.+?)\*|\$([^$]+)\$/g;
             let last = 0, match;
             while ((match = re.exec(text))) {
                 node.append(document.createTextNode(text.slice(last, match.index)));
-                const el = document.createElement(match[1] ? "strong" : "em");
-                el.textContent = match[1] || match[2]; node.appendChild(el); last = re.lastIndex;
+                const el = document.createElement(match[1] ? "strong" : match[2] ? "em" : "span");
+                const value = match[1] || match[2] || match[3];
+                el.textContent = match[3]
+                    ? value.replace(/\\times/g, "×").replace(/\\text\{([^}]+)\}/g, "$1").replace(/\\mathrm\{([^}]+)\}/g, "$1").replace(/\\cdot/g, "·").replace(/\\,/g, " ")
+                    : value;
+                node.appendChild(el); last = re.lastIndex;
             }
             node.append(document.createTextNode(text.slice(last)));
         };
