@@ -399,15 +399,27 @@ def get_dashboard_summary():
 
 
 def persist_study_session(filename, extracted_text, page_count, pdf_path):
-    """Persist a student's private PDF and extracted text when Supabase is configured."""
+    """Replace the current private PDF safely and remove the previous storage object."""
     if not supabase_configured():
         return False
 
     base_url = os.environ["SUPABASE_URL"].rstrip("/")
     user_id = get_user_id()
+    previous_path = None
+    lookup = requests.get(
+        f"{base_url}/rest/v1/study_sessions",
+        headers=supabase_headers(),
+        params={"user_id": f"eq.{user_id}", "select": "storage_path", "limit": "1"},
+        timeout=10,
+    )
+    if lookup.status_code == 200:
+        previous_rows = lookup.json()
+        previous_path = previous_rows[0].get("storage_path") if previous_rows else None
+    elif lookup.status_code != 404:
+        app.logger.warning("Could not inspect previous study PDF: status=%s", lookup.status_code)
+
     object_path = f"{user_id}/{uuid.uuid4().hex}.pdf"
     storage_url = f"{base_url}/storage/v1/object/studymate-pdfs/{object_path}"
-
     with open(pdf_path, "rb") as source:
         upload_response = requests.post(
             storage_url,
@@ -437,8 +449,13 @@ def persist_study_session(filename, extracted_text, page_count, pdf_path):
         app.logger.error("Study session database save failed: status=%s", response.status_code)
         requests.delete(storage_url, headers=supabase_headers(), timeout=15)
         return False
-    return True
 
+    if previous_path and previous_path != object_path:
+        old_url = f"{base_url}/storage/v1/object/studymate-pdfs/{previous_path}"
+        old_delete = requests.delete(old_url, headers=supabase_headers(), timeout=12)
+        if old_delete.status_code not in (200, 204, 404):
+            app.logger.warning("Previous PDF object could not be removed: status=%s", old_delete.status_code)
+    return True
 
 def load_persisted_study_text():
     if not supabase_configured():
