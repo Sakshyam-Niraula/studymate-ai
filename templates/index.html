@@ -24,7 +24,7 @@
     <meta name="robots" content="index, follow">
 
     <link rel="canonical"
-          href="https://studymate-ai-dydg.onrender.com/">
+          href="https://studymate-s.vercel.app/">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
@@ -33,7 +33,7 @@
     <meta property="og:description"
           content="Learn smarter with PDF-based AI tutoring and practice quizzes.">
     <meta property="og:url"
-          content="https://studymate-ai-dydg.onrender.com/">
+          content="https://studymate-s.vercel.app/">
     <meta property="og:image"
           content="{{ url_for('static', filename='Gemini_Generated_Image_fiyjhsfiyjhsfiyj.jfif', _external=True) }}">
 
@@ -50,7 +50,7 @@
 
     <!-- StudyMate Styles -->
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}?v=2.0.0">
+          href="{{ url_for('static', filename='css/style.css') }}?v=2.2.0">
 
 </head>
 
@@ -94,7 +94,7 @@
             <a href="#flashcards" class="nav-item">
                 <i class="fa-solid fa-layer-group"></i>
                 <span>Flashcards</span>
-                <span class="nav-badge">SOON</span>
+                
             </a>
 
             <a href="#quiz" class="nav-item">
@@ -107,32 +107,44 @@
                 <span>Study Tools</span>
             </a>
 
+            <a href="#neb-learning" class="nav-item">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>NEB Learning</span>
+            </a>
+
+            <a href="#saved-resources" class="nav-item">
+                <i class="fa-solid fa-bookmark"></i>
+                <span>Saved Resources</span>
+            </a>
+
+            <a href="#privacy" class="nav-item">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Privacy & Data</span>
+            </a>
+
+            <a href="#pomodoro" class="nav-item">
+                <i class="fa-solid fa-stopwatch"></i>
+                <span>Focus Timer</span>
+            </a>
+
         </nav>
 
         <div class="sidebar-bottom">
 
             <div class="beta-card">
                 <div class="beta-card-icon">
-                    <i class="fa-solid fa-flask"></i>
+                    <i class="fa-solid fa-graduation-cap"></i>
                 </div>
-
-                <strong>Student Beta</strong>
-
-                <p>
-                    Help us build a better learning experience.
-                </p>
-
+                <strong>StudyMate workspace</strong>
+                <p>Your private study space for PDFs, AI practice and focused learning.</p>
                 <p class="beta-limit-note">
                     Session limits: {{ beta_limits.chat_questions }} AI questions ·
-                    {{ beta_limits.quiz_generations }} quiz
+                    {{ beta_limits.quiz_generations }} quizzes ·
+                    {{ beta_limits.neb_generations }} NEB generations
                 </p>
-
-                <a href="https://docs.google.com/forms/d/10ueaxGmKfdtY13Scai-5SnJjstYABZxAuS6C1cVB2J0/viewform"
-                   target="_blank"
-                   rel="noopener noreferrer">
-                    Share feedback
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                </a>
+                <button type="button" class="beta-feedback-link" id="open-feedback">
+                    Share feedback <i class="fa-regular fa-message"></i>
+                </button>
             </div>
 
             <a href="/about" class="nav-item">
@@ -168,9 +180,9 @@
 
             <div class="topbar-actions">
 
-                <div class="system-status">
-                    <span class="status-indicator"></span>
-                    AI Assistant
+                <div class="system-status" id="system-status" aria-live="polite">
+                    <span class="status-indicator" id="system-status-indicator"></span>
+                    <span id="system-status-label">Checking services…</span>
                 </div>
 
                 <button class="theme-toggle"
@@ -217,7 +229,7 @@
                     <div class="welcome-meta">
                         <span class="beta-pill">
                             <span></span>
-                            Student Beta
+                            Your learning workspace
                         </span>
 
                         <span class="welcome-meta-text">
@@ -308,16 +320,12 @@
                     </a>
 
                     <a href="#flashcards" class="action-card">
-                        <div class="action-icon orange-icon">
-                            <i class="fa-solid fa-layer-group"></i>
-                        </div>
-
+                        <div class="action-icon orange-icon"><i class="fa-solid fa-layer-group"></i></div>
                         <div class="action-card-content">
-                            <h3>Flashcards</h3>
-                            <p>Flashcard revision is in development.</p>
+                            <h3>AI Flashcards</h3>
+                            <p>Revise with active recall.</p>
                         </div>
-
-                        <span class="new-label">COMING SOON</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square action-arrow"></i>
                     </a>
 
                     <a href="#quiz" class="action-card">
@@ -335,6 +343,205 @@
 
                 </div>
 
+            </section>
+
+
+            <!-- NEB LEARNING WORKSPACE -->
+            <section class="content-section neb-section" id="neb-learning">
+                <div class="section-heading">
+                    <div>
+                        <h2>NEB learning studio</h2>
+                        <p>Study by grade, stream, subject and chapter. Generate explanations and practice.</p>
+                    </div>
+                    <span class="powered-label"><i class="fa-solid fa-graduation-cap"></i> NEB MODE</span>
+                </div>
+                <div class="neb-workspace">
+                    <form id="neb-form" class="neb-form">
+                        <div class="neb-form-intro">
+                            <span class="neb-icon"><i class="fa-solid fa-book-open"></i></span>
+                            <div><strong>Build a focused study session</strong><p>Choose what you are learning today.</p></div>
+                        </div>
+                        <div class="neb-form-grid">
+                            <label>Grade
+                                <select name="grade" required>
+                                    <option value="11">Grade 11</option>
+                                    <option value="12">Grade 12</option>
+                                </select>
+                            </label>
+                            <label>Stream
+                                <select name="stream" required>
+                                    <option value="science">Science</option>
+                                    <option value="management">Management</option>
+                                    <option value="humanities">Humanities</option>
+                                    <option value="law">Law</option>
+                                    <option value="education">Education</option>
+                                    <option value="general">General / Other</option>
+                                </select>
+                            </label>
+                            <label>Subject
+                                <input name="subject" maxlength="100" placeholder="e.g. Physics, Accountancy, English" required>
+                            </label>
+                            <label>Chapter or topic
+                                <input name="topic" maxlength="180" placeholder="e.g. Laws of Motion" required>
+                            </label>
+                            <label>Study activity
+                                <select name="mode" id="neb-mode">
+                                    <option value="mcq">Multiple-choice practice</option>
+                                    <option value="short_answer">Short-answer practice</option>
+                                    <option value="lesson">Explain this topic</option>
+                                    <option value="revision">Revision sheet</option>
+                                </select>
+                            </label>
+                            <label id="neb-count-label">Number of questions
+                                <select name="count">
+                                    <option value="5">5 questions</option>
+                                    <option value="10">10 questions</option>
+                                    <option value="15">15 questions</option>
+                                </select>
+                            </label>
+                        </div>
+                        <label class="neb-reference-label">Optional textbook excerpt or class notes
+                            <textarea name="reference_text" rows="3" maxlength="8000" placeholder="Paste a short excerpt if you want the AI to prioritise your exact class material…"></textarea>
+                        </label>
+                        <div class="neb-official-links">
+                            <a href="https://neb.gov.np/" target="_blank" rel="noopener noreferrer">
+                                <i class="fa-solid fa-file-lines"></i> NEB official sample papers and notices
+                            </a>
+                            <a href="https://moecdc.gov.np/category/94/" target="_blank" rel="noopener noreferrer">
+                                <i class="fa-solid fa-book-open"></i> Curriculum Development Centre syllabus
+                            </a>
+                        </div>
+                        <div class="neb-form-footer">
+                            <p><i class="fa-solid fa-circle-info"></i> AI-generated practice, not an official NEB paper. Check syllabus-specific details against your current textbook.</p>
+                            <button type="submit" class="primary-button" id="neb-generate">
+                                Generate study material <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </form>
+                    <div class="neb-result" id="neb-result" aria-live="polite">
+                        <div class="neb-empty">
+                            <i class="fa-solid fa-sparkles"></i>
+                            <strong>Your study session will appear here</strong>
+                            <span>Start with a topic you want to understand or practise.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SAVED RESOURCE LIBRARY -->
+            <section class="content-section saved-resources-section" id="saved-resources">
+                <div class="section-heading">
+                    <div><h2>Your study history</h2><p>Reopen past AI chats, summaries, notes, flashcards, quizzes and NEB resources.</p></div>
+                    <button type="button" class="secondary-button" id="refresh-resources"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+                <div class="history-toolbar">
+                    <label class="sr-only" for="history-filter">Filter study history</label>
+                    <select id="history-filter" class="history-filter">
+                        <option value="all">All history</option>
+                        <option value="chat">Chat history</option>
+                        <option value="summary">Summary history</option>
+                        <option value="flashcards">Flashcards</option>
+                        <option value="notes">Notes</option>
+                        <option value="quiz">Quizzes</option>
+                        <option value="neb">NEB resources</option>
+                    </select>
+                    <span class="history-privacy-note">Private to this browser workspace</span>
+                </div>
+                <div class="saved-resource-list" id="saved-resource-list">
+                    <p class="activity-empty">Loading your study history…</p>
+                </div>
+            </section>
+
+            <!-- PRIVACY AND DATA CONTROLS -->
+            <section class="content-section privacy-section" id="privacy">
+                <div class="section-heading">
+                    <div><h2>Privacy and your data</h2><p>Control the study material and activity stored in this browser workspace.</p></div>
+                </div>
+                <div class="privacy-card">
+                    <div><strong>Delete my StudyMate data</strong><p>This removes this browser session's uploaded material, saved resources, feedback and activity history from StudyMate storage. This cannot be undone.</p></div>
+                    <button type="button" class="danger-button" id="delete-my-data">Delete my data</button>
+                </div>
+                <p class="privacy-note">This version uses a private anonymous browser workspace rather than a personal sign-in account. Your workspace is tied to this browser session and is not yet portable across devices.</p>
+                <p class="privacy-status" id="privacy-status" role="status" aria-live="polite"></p>
+            </section>
+
+
+            <!-- POMODORO FOCUS TIMER -->
+
+            <section class="content-section pomodoro-section" id="pomodoro">
+                <div class="section-heading">
+                    <div>
+                        <h2>Focus mode</h2>
+                        <p>Work in focused intervals, then take a proper break.</p>
+                    </div>
+                    <span class="powered-label"><i class="fa-solid fa-bolt"></i> POMODORO</span>
+                </div>
+
+                <div class="pomodoro-card" id="pomodoro-app">
+                    <div class="pomodoro-main">
+                        <div class="pomodoro-topline">
+                            <span class="pomodoro-live-dot"></span>
+                            <span id="pomodoro-mode-label">FOCUS SESSION</span>
+                        </div>
+                        <div class="pomodoro-ring" id="pomodoro-ring">
+                            <div class="pomodoro-ring-inner">
+                                <strong id="pomodoro-time" role="timer" aria-live="off">25:00</strong>
+                                <span id="pomodoro-state">Ready when you are</span>
+                            </div>
+                        </div>
+                        <div class="pomodoro-controls">
+                            <button class="pomodoro-start" id="pomodoro-start" type="button"><i class="fa-solid fa-play"></i> Start focus</button>
+                            <button class="pomodoro-icon-btn" id="pomodoro-reset" type="button" aria-label="Reset timer" title="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+                            <button class="pomodoro-icon-btn" id="pomodoro-skip" type="button" aria-label="Skip to next session" title="Skip"><i class="fa-solid fa-forward-step"></i></button>
+                        </div>
+                        <div class="pomodoro-session-dots" id="pomodoro-dots" aria-label="Sessions in this cycle">
+                            <span class="active"></span><span></span><span></span><span></span>
+                        </div>
+                    </div>
+
+                    <div class="pomodoro-side">
+                        <div class="pomodoro-side-heading">
+                            <div class="pomodoro-side-icon"><i class="fa-solid fa-sliders"></i></div>
+                            <div><strong>Your focus rhythm</strong><span>Set a pace that works for you.</span></div>
+                        </div>
+                        <div class="pomodoro-settings">
+                            <label>Focus <span><input id="pomodoro-focus-length" type="number" min="5" max="90" value="25"> min</span></label>
+                            <label>Short break <span><input id="pomodoro-short-length" type="number" min="1" max="30" value="5"> min</span></label>
+                            <label>Long break <span><input id="pomodoro-long-length" type="number" min="5" max="60" value="15"> min</span></label>
+                        </div>
+                        <div class="pomodoro-stats">
+                            <div><strong id="pomodoro-today-minutes">0</strong><span>Focus minutes today</span></div>
+                            <div><strong id="pomodoro-today-sessions">0</strong><span>Completed sessions</span></div>
+                        </div>
+                        <p class="pomodoro-note"><i class="fa-solid fa-cloud-arrow-up"></i> Completed sessions sync to private cloud storage when it is configured.</p>
+                        <p class="pomodoro-status" id="pomodoro-status" role="status" aria-live="polite">Your timer is ready.</p>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- PERSONAL LEARNING PROGRESS -->
+            <section class="content-section progress-section" id="progress">
+                <div class="section-heading">
+                    <div>
+                        <h2>Your learning progress</h2>
+                        <p>A private overview of the work you have done in StudyMate.</p>
+                    </div>
+                    <span class="progress-sync" id="progress-sync">Loading your activity…</span>
+                </div>
+                <div class="progress-grid">
+                    <article class="progress-stat"><span class="progress-stat-icon blue-icon"><i class="fa-solid fa-file-pdf"></i></span><strong id="progress-uploads">—</strong><span>PDF uploads</span></article>
+                    <article class="progress-stat"><span class="progress-stat-icon purple-icon"><i class="fa-solid fa-comments"></i></span><strong id="progress-questions">—</strong><span>Tutor questions</span></article>
+                    <article class="progress-stat"><span class="progress-stat-icon green-icon"><i class="fa-solid fa-clipboard-check"></i></span><strong id="progress-quizzes">—</strong><span>Quizzes generated</span></article>
+                    <article class="progress-stat"><span class="progress-stat-icon orange-icon"><i class="fa-solid fa-layer-group"></i></span><strong id="progress-flashcards">—</strong><span>Flashcard sets</span></article>
+                    <article class="progress-stat"><span class="progress-stat-icon purple-icon"><i class="fa-solid fa-graduation-cap"></i></span><strong id="progress-neb">—</strong><span>NEB resources</span></article>
+                    <article class="progress-stat"><span class="progress-stat-icon green-icon"><i class="fa-solid fa-clock"></i></span><strong id="progress-focus-minutes">—</strong><span>Focus minutes (all time)</span></article>
+                    <article class="progress-stat"><span class="progress-stat-icon blue-icon"><i class="fa-solid fa-stopwatch"></i></span><strong id="progress-focus-sessions">—</strong><span>Focus sessions</span></article>
+                </div>
+                <div class="activity-panel">
+                    <div class="activity-panel-heading"><strong>Recent activity</strong><span>Your latest study actions</span></div>
+                    <div class="activity-list" id="progress-recent"><p class="activity-empty">Your activity will appear here as you use StudyMate.</p></div>
+                </div>
             </section>
 
 
@@ -579,21 +786,16 @@
                             <div class="action-icon purple-icon">
                                 <i class="fa-solid fa-layer-group"></i>
                             </div>
-
-                            <span class="new-label">COMING SOON</span>
+                            <span class="available-label">AVAILABLE</span>
                         </div>
 
                         <h3>AI Flashcards</h3>
-
-                        <p>
-                            Flashcards are planned for a future StudyMate update.
-                        </p>
-
-                        <div class="tool-footer">
-                            <span>Active recall</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
+                        <p>Generate active-recall cards from your uploaded PDF. Tap each card to reveal its answer.</p>
+                        <form action="/study-tools/flashcards" method="POST">
+                            <button type="submit" class="primary-button">
+                                Create flashcards <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </form>
                     </div>
 
 
@@ -658,52 +860,30 @@
                     <!-- NOTES -->
 
                     <div class="tool-card">
-
                         <div class="tool-top">
-                            <div class="action-icon orange-icon">
-                                <i class="fa-solid fa-book-open"></i>
-                            </div>
-
-                            <span class="new-label">COMING SOON</span>
+                            <div class="action-icon orange-icon"><i class="fa-solid fa-book-open"></i></div>
+                            <span class="available-label">AVAILABLE</span>
                         </div>
-
                         <h3>AI Study Notes</h3>
-
-                        <p>
-                            Structured AI revision notes are planned for a future update.
-                        </p>
-
-                        <div class="tool-footer">
-                            <span>Smart revision</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
+                        <p>Turn your PDF into structured revision notes with headings, definitions and key points.</p>
+                        <form action="/study-tools/notes" method="POST">
+                            <button type="submit" class="primary-button">Generate notes <i class="fa-solid fa-arrow-right"></i></button>
+                        </form>
                     </div>
 
 
                     <!-- SUMMARY -->
 
                     <div class="tool-card">
-
                         <div class="tool-top">
-                            <div class="action-icon blue-icon">
-                                <i class="fa-solid fa-file-lines"></i>
-                            </div>
-
-                            <span class="new-label">COMING SOON</span>
+                            <div class="action-icon blue-icon"><i class="fa-solid fa-file-lines"></i></div>
+                            <span class="available-label">AVAILABLE</span>
                         </div>
-
                         <h3>AI Summaries</h3>
-
-                        <p>
-                            Document summaries are planned for a future update.
-                        </p>
-
-                        <div class="tool-footer">
-                            <span>Quick understanding</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
+                        <p>Create a concise, exam-friendly summary of your uploaded study material.</p>
+                        <form action="/study-tools/summary" method="POST">
+                            <button type="submit" class="primary-button">Summarise PDF <i class="fa-solid fa-arrow-right"></i></button>
+                        </form>
                     </div>
 
                 </div>
@@ -882,8 +1062,36 @@
 </div>
 
 
+    <!-- SITE-WIDE FEEDBACK -->
+    <details class="feedback-fab" id="site-feedback">
+        <summary aria-label="Send StudyMate feedback">
+            <i class="fa-regular fa-message" aria-hidden="true"></i>
+            <span>Feedback</span>
+        </summary>
+        <form class="feedback-fab-panel" id="site-feedback-form">
+            <div class="feedback-fab-heading">
+                <strong>Help us improve StudyMate</strong>
+                <span>Your feedback helps make this better for students.</span>
+            </div>
+            <label for="site-feedback-type">What is this about?</label>
+            <select id="site-feedback-type" name="feedback_type" required>
+                <option value="suggestion">A suggestion</option>
+                <option value="bug">Something isn't working</option>
+                <option value="other">General feedback</option>
+            </select>
+            <label for="site-feedback-details">Your message</label>
+            <textarea id="site-feedback-details" name="details" maxlength="1000"
+                      placeholder="Tell us what would make StudyMate better…" required></textarea>
+            <button type="submit" class="primary-button" id="site-feedback-submit">
+                Send feedback <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+            <p class="site-feedback-status" id="site-feedback-status" role="status" aria-live="polite"></p>
+        </form>
+    </details>
+
+
 <!-- JAVASCRIPT -->
-<script src="{{ url_for('static', filename='js/app.js') }}?v=2.0.0" defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=2.4.0" defer></script>
 
 </body>
 </html>
