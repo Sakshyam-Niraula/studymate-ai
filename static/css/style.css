@@ -2456,3 +2456,84 @@ select:focus-visible, textarea:focus-visible {
     .pomodoro-side { padding: 24px 20px; }
     .pomodoro-ring { width: min(235px, 64vw); }
 }
+
+/* Personal learning progress */
+.progress-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+.progress-stat {
+    display: grid;
+    grid-template-columns: 38px 1fr;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 3px;
+    padding: 17px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+.progress-stat-icon {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    font-size: 14px;
+}
+.progress-stat strong {
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 23px;
+    line-height: 1.1;
+}
+.progress-stat > span:last-child { color: var(--text-secondary); font-size: 10px; }
+.progress-sync { color: var(--text-secondary); font-size: 10px; }
+.activity-panel {
+    margin-top: 16px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: var(--surface);
+}
+.activity-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 13px;
+}
+.activity-panel-heading strong { color: var(--text); font-size: 13px; }
+.activity-panel-heading span { color: var(--text-secondary); font-size: 10px; }
+.activity-list { display: grid; gap: 0; }
+.activity-row {
+    display: grid;
+    grid-template-columns: 30px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    border-top: 1px solid var(--border);
+}
+.activity-row-icon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    color: #16834b;
+    background: #eaf8f0;
+    font-size: 11px;
+}
+.activity-row strong { color: var(--text); font-size: 11px; font-weight: 700; }
+.activity-row time { color: var(--text-muted); font-size: 10px; text-align: right; }
+.activity-empty { padding: 10px 0; color: var(--text-secondary); font-size: 11px; }
+@media (max-width: 760px) {
+    .progress-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .progress-stat { padding: 13px; }
+    .activity-panel { padding: 16px; }
+    .activity-row { grid-template-columns: 28px 1fr; }
+    .activity-row time { grid-column: 2; text-align: left; }
+}
