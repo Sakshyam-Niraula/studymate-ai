@@ -250,8 +250,8 @@ def _append_local_record(path, entry, limit=1000):
 
 def save_local_focus_session(entry):
     local_entry = dict(entry)
-    local_entry["id"] = str(uuid.uuid4())
-    local_entry["created_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    local_entry.setdefault("id", str(uuid.uuid4()))
+    local_entry.setdefault("created_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     return _append_local_record(_local_focus_path(), local_entry)
 
 
