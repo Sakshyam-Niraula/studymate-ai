@@ -9,6 +9,7 @@ import uuid
 import time
 import random
 import secrets
+import hashlib
 import requests
 
 
@@ -23,10 +24,18 @@ app = Flask(__name__)
 from study_tools import study_tools
 app.register_blueprint(study_tools)
 
-app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+configured_session_secret = os.environ.get("FLASK_SECRET_KEY")
+if not configured_session_secret and os.environ.get("SUPABASE_SERVICE_ROLE_KEY"):
+    # Stable server-only fallback so anonymous study sessions survive restarts.
+    # A dedicated FLASK_SECRET_KEY is still preferred.
+    configured_session_secret = hashlib.sha256(
+        ("studymate-flask-session:" + os.environ["SUPABASE_SERVICE_ROLE_KEY"]).encode("utf-8")
+    ).hexdigest()
+
+app.secret_key = configured_session_secret or secrets.token_hex(32)
 if not os.environ.get("FLASK_SECRET_KEY"):
     app.logger.warning(
-        "FLASK_SECRET_KEY is not configured; sessions reset after restart."
+        "FLASK_SECRET_KEY is not configured; using a server-only fallback when available."
     )
 
 UPLOAD_FOLDER = "/tmp/studymate-uploads"
@@ -37,6 +46,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=IS_PRODUCTION,
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 30,
 )
 
 ALLOWED_EXTENSIONS = {"pdf"}
@@ -116,6 +126,9 @@ def add_security_headers(response):
 
 
 def get_user_id():
+    # Keep the signed browser session for 30 days so its anonymous ID can
+    # locate the matching private study session after a server restart.
+    session.permanent = True
     current_id = session.get("user_id")
     try:
         return str(uuid.UUID(str(current_id)))
@@ -552,8 +565,11 @@ def upload():
             file.write(text)
 
         # Supabase is optional during rollout; local fallback keeps the app available.
+        persistence_saved = False
         try:
-            persist_study_session(safe_filename, text, page_count, filepath)
+            persistence_saved = persist_study_session(
+                safe_filename, text, page_count, filepath
+            )
         except Exception:
             app.logger.exception("Supabase persistence failed; using temporary local session.")
 
@@ -575,7 +591,11 @@ def upload():
             "index.html",
             filename=safe_filename,
             success=(
-                "Study material uploaded successfully!"
+                (
+                    "Study material uploaded and saved securely for future sessions."
+                    if persistence_saved
+                    else "Study material uploaded for this session only. Long-term saving is currently unavailable."
+                )
                 + (
                     f" Only the first {MAX_STUDY_TEXT_CHARS:,} characters were extracted."
                     if extracted_length >= MAX_STUDY_TEXT_CHARS
@@ -603,31 +623,24 @@ def upload():
 # =========================================================
 
 def get_study_material():
-
-    material_path = get_material_path()
-
-    if not os.path.exists(material_path):
-        return None
-
+    # Vercel's /tmp filesystem is temporary. Always try durable storage first,
+    # including when this instance has no local copy of the uploaded PDF text.
     try:
         persisted_text = load_persisted_study_text()
         if persisted_text:
             return persisted_text
+    except Exception:
+        app.logger.exception("Could not load persisted study material.")
 
-        with open(
-            material_path,
-            "r",
-            encoding="utf-8"
-        ) as file:
+    material_path = get_material_path()
+    if not os.path.exists(material_path):
+        return None
+
+    try:
+        with open(material_path, "r", encoding="utf-8") as file:
             return file.read()
-
-    except Exception as e:
-
-        print(
-            "STUDY MATERIAL ERROR:",
-            e
-        )
-
+    except OSError:
+        app.logger.exception("Could not read local study material.")
         return None
 
 
