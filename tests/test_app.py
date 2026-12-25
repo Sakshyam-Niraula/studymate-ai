@@ -167,6 +167,86 @@ class StudyMateAppTests(unittest.TestCase):
         self.assertIn(b"pomodoro-app", response.data)
         self.assertIn(b"Focus minutes today", response.data)
 
+    def test_neb_generation_rejects_invalid_grade(self):
+        response = self.client.post(
+            "/api/neb/generate",
+            json={"grade": "10", "stream": "science", "subject": "Physics", "topic": "Motion"},
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_neb_generation_creates_and_saves_valid_mcqs(self):
+        questions = [
+            {
+                "question": f"Which statement about motion is correct? Question {index + 1}",
+                "options": ["Option A", "Option B", "Option C", "Option D"],
+                "answer": 0,
+                "explanation": "The first option is correct for this test.",
+            }
+            for index in range(5)
+        ]
+        with patch.object(study_app, "ask_gemini", return_value=json.dumps(questions)), patch.object(
+            study_app, "save_study_resource", return_value={"id": str(uuid.uuid4()), "storage": "cloud"}
+        ), patch.object(study_app, "record_activity") as activity:
+            response = self.client.post(
+                "/api/neb/generate",
+                json={
+                    "grade": "11",
+                    "stream": "science",
+                    "subject": "Physics",
+                    "topic": "Laws of Motion",
+                    "mode": "mcq",
+                    "count": 5,
+                },
+            )
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertTrue(payload["success"])
+        self.assertEqual(len(payload["questions"]), 5)
+        self.assertTrue(payload["saved"])
+        activity.assert_called_once()
+
+        with self.client.session_transaction() as session:
+            self.assertEqual(session.get("neb_generations"), 1)
+
+    def test_neb_generation_respects_session_limit(self):
+        with self.client.session_transaction() as session:
+            session["neb_generations"] = study_app.MAX_NEB_GENERATIONS
+        with patch.object(study_app, "ask_gemini") as generate:
+            response = self.client.post(
+                "/api/neb/generate",
+                json={
+                    "grade": "12",
+                    "stream": "management",
+                    "subject": "Accountancy",
+                    "topic": "Final Accounts",
+                    "mode": "lesson",
+                },
+            )
+        self.assertEqual(response.status_code, 429)
+        generate.assert_not_called()
+
+    def test_saved_resource_api_is_user_scoped(self):
+        resource_id = str(uuid.uuid4())
+        with patch.object(study_app, "get_saved_study_resources", return_value=[{"id": resource_id, "title": "My notes"}]):
+            response = self.client.get("/api/resources")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["resources"][0]["id"], resource_id)
+
+        with patch.object(study_app, "delete_study_resource", return_value=True):
+            response = self.client.delete(f"/api/resources/{resource_id}")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["success"])
+
+    def test_delete_my_data_removes_local_workspace(self):
+        with patch.object(study_app, "supabase_configured", return_value=False):
+            folder = study_app.get_user_folder()
+            with open(os.path.join(folder, "private.txt"), "w", encoding="utf-8") as file:
+                file.write("private study material")
+            response = self.client.post("/api/account/delete-data")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["success"])
+        self.assertFalse(os.path.exists(folder))
+
     def test_feedback_endpoint(self):
         response = self.client.post(
             "/feedback",
