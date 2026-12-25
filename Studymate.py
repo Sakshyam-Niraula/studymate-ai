@@ -1417,6 +1417,12 @@ STUDENT QUESTION:
             usage["chat_questions"] + 1
         )
         record_activity("tutor_question")
+        save_study_resource(
+            "chat",
+            question[:90] + ("…" if len(question) > 90 else ""),
+            {"question": question, "answer": answer},
+            {"source": "ai_tutor"},
+        )
 
     updated_usage = (
         get_beta_usage()
@@ -2206,6 +2212,23 @@ def service_status():
 @app.route("/api/dashboard-summary", methods=["GET"])
 def dashboard_summary():
     return get_dashboard_summary(), 200
+
+
+@app.route("/api/resources", methods=["GET"])
+def list_saved_resources():
+    """Return only the signed-in anonymous browser workspace's saved items."""
+    return {"success": True, "resources": get_saved_study_resources()}, 200
+
+
+@app.route("/api/resources/<resource_id>", methods=["DELETE"])
+def remove_saved_resource(resource_id):
+    try:
+        normalized_id = str(uuid.UUID(resource_id))
+    except (ValueError, TypeError, AttributeError):
+        return {"success": False, "message": "Invalid resource ID."}, 400
+    if not delete_study_resource(normalized_id):
+        return {"success": False, "message": "That saved item could not be found or deleted."}, 404
+    return {"success": True}, 200
 
 
 @app.route("/api/focus-sessions", methods=["POST"])
