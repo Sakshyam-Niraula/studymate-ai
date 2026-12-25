@@ -1204,6 +1204,10 @@ def ask_gemini(prompt):
                         "Non-retryable Gemini error for %s: %s",
                         model_name, error_text
                     )
+                    record_activity(
+                        "ai_request_failed",
+                        {"duration_ms": int((time.perf_counter() - request_started) * 1000)},
+                    )
                     return (
                         "StudyMate couldn't complete that AI request. "
                         "Please check your question and try again."
@@ -1251,6 +1255,10 @@ def ask_gemini(prompt):
 
         error_text = (
             get_error_text(last_error)
+        )
+        record_activity(
+            "ai_request_failed",
+            {"duration_ms": int((time.perf_counter() - request_started) * 1000)},
         )
 
         return (
