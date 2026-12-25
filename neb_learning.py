@@ -5,7 +5,7 @@ Generated material is practice support, not an official NEB question bank.
 import json
 import re
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 
 neb_learning = Blueprint("neb_learning", __name__)
 
@@ -75,6 +75,10 @@ def generate_neb_resource():
     except (TypeError, ValueError):
         count = 5
     reference = str(data.get("reference_text", "")).strip()[:8000]
+
+    usage = core.get_beta_usage()
+    if usage["neb_generations"] >= core.MAX_NEB_GENERATIONS:
+        return jsonify(success=False, message=core.beta_limit_message("neb")), 429
 
     if grade not in {"11", "12"}:
         return jsonify(success=False, message="Choose Grade 11 or Grade 12."), 400
@@ -146,6 +150,7 @@ If the topic is ambiguous, state the assumption in the response.
         content=content,
         metadata={"grade": grade, "stream": stream, "subject": subject, "topic": topic},
     )
+    session["neb_generations"] = usage["neb_generations"] + 1
     core.record_activity("neb_resource_generated", {"mode": mode, "grade": grade, "subject": subject})
     return jsonify(
         success=True,
