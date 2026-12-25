@@ -238,10 +238,13 @@ class StudyMateAppTests(unittest.TestCase):
         self.assertTrue(response.get_json()["success"])
 
     def test_delete_my_data_removes_local_workspace(self):
+        with self.client.session_transaction() as session:
+            user_id = session["user_id"]
+        folder = os.path.join(self.temp_dir.name, user_id)
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "private.txt"), "w", encoding="utf-8") as file:
+            file.write("private study material")
         with patch.object(study_app, "supabase_configured", return_value=False):
-            folder = study_app.get_user_folder()
-            with open(os.path.join(folder, "private.txt"), "w", encoding="utf-8") as file:
-                file.write("private study material")
             response = self.client.post("/api/account/delete-data")
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.get_json()["success"])
