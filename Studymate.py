@@ -2022,32 +2022,34 @@ def save_focus_session():
         return {"success": False, "message": "Invalid session duration."}, 400
 
     entry = {
+        "id": str(uuid.uuid4()),
         "user_id": get_user_id(),
         "session_type": session_type,
         "duration_minutes": duration_minutes,
+        "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
 
-    if not supabase_configured():
+    if supabase_configured():
+        try:
+            response = requests.post(
+                f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/focus_sessions",
+                headers=supabase_headers({"Prefer": "return=minimal"}),
+                json=entry,
+                timeout=12,
+            )
+            if response.status_code in (200, 201, 204):
+                return {"success": True, "storage": "cloud", "message": "Focus session synced."}, 200
+            app.logger.warning("Focus session cloud save failed: status=%s", response.status_code)
+        except requests.RequestException:
+            app.logger.exception("Focus session cloud sync failed.")
+
+    if save_local_focus_session(entry):
         return {
             "success": True,
             "storage": "local",
-            "message": "Session completed. Cloud sync is not configured yet."
+            "message": "Session saved in this browser workspace. Cloud sync is unavailable.",
         }, 200
-
-    try:
-        response = requests.post(
-            f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/focus_sessions",
-            headers=supabase_headers({"Prefer": "return=minimal"}),
-            json=entry,
-            timeout=12,
-        )
-        if response.status_code not in (200, 201, 204):
-            app.logger.error("Focus session save failed: status=%s", response.status_code)
-            return {"success": False, "message": "Your focus session could not sync. It is still counted on this device."}, 502
-        return {"success": True, "storage": "persistent", "message": "Focus session synced."}, 200
-    except requests.RequestException:
-        app.logger.exception("Focus session sync request failed.")
-        return {"success": False, "message": "Network issue: session is counted on this device but could not sync."}, 502
+    return {"success": False, "message": "The focus session could not be saved."}, 502
 
 
 @app.route(
