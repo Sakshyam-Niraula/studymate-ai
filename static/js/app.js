@@ -64,6 +64,46 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+
+    const restoreY = sessionStorage.getItem("studymate-restore-scroll");
+    if (restoreY !== null) { sessionStorage.removeItem("studymate-restore-scroll"); requestAnimationFrame(() => window.scrollTo(0, Number(restoreY) || 0)); }
+
+    function renderStudyMarkdown(target, source) {
+        if (!target) return;
+        target.replaceChildren();
+        const lines = String(source || "").replace(/&#x20;/gi, " ").replace(/\r/g, "").split("\n");
+        let list = null;
+        const inline = (node, text) => {
+            const re = /\*\*(.+?)\*\*|\*(.+?)\*|\$([^$]+)\$/g;
+            let last = 0, match;
+            while ((match = re.exec(text))) {
+                node.append(document.createTextNode(text.slice(last, match.index)));
+                const el = document.createElement(match[1] ? "strong" : match[2] ? "em" : "span");
+                const value = match[1] || match[2] || match[3];
+                el.textContent = match[3]
+                    ? value.replace(/\\times/g, "×").replace(/\\text\{([^}]+)\}/g, "$1").replace(/\\mathrm\{([^}]+)\}/g, "$1").replace(/\\cdot/g, "·").replace(/\\,/g, " ")
+                    : value;
+                node.appendChild(el); last = re.lastIndex;
+            }
+            node.append(document.createTextNode(text.slice(last)));
+        };
+        lines.forEach(raw => {
+            const value = raw.trim(); if (!value) { list = null; return; }
+            if (/^---+$/.test(value)) { list = null; target.appendChild(document.createElement("hr")); return; }
+            const heading = /^(#{1,3})\s+(.+)$/.exec(value);
+            if (heading) { list = null; const el = document.createElement(heading[1].length === 1 ? "h3" : "h4"); inline(el, heading[2]); target.appendChild(el); return; }
+            const bullet = /^(?:[-*•])\s+(.+)$/.exec(value);
+            if (bullet) { if (!list || list.tagName !== "UL") { list = document.createElement("ul"); target.appendChild(list); } const li = document.createElement("li"); inline(li, bullet[1]); list.appendChild(li); return; }
+            list = null; const p = document.createElement("p"); inline(p, value); target.appendChild(p);
+        });
+    }
+    function showStudyLoading(form, message) {
+        let node = form && form.parentElement.querySelector(":scope > .study-loading");
+        if (!node && form) { node = document.createElement("div"); node.className = "study-loading"; node.setAttribute("role", "status"); node.setAttribute("aria-live", "polite"); form.insertAdjacentElement("afterend", node); }
+        if (node) { node.replaceChildren(); const spinner = document.createElement("span"); spinner.className = "study-spinner"; const label = document.createElement("span"); label.textContent = message; node.append(spinner, label); }
+        return node;
+    }
+
     // PDF upload feedback and client-side validation.
     const uploadInput = document.getElementById("pdf-file");
     const fileNameDisplay = document.getElementById("file-name");
@@ -99,18 +139,32 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    uploadForm?.addEventListener("submit", event => {
+    uploadForm?.addEventListener("submit", async event => {
+        event.preventDefault();
         const file = uploadInput?.files?.[0];
-        if (!file) {
-            event.preventDefault();
-            alert("Please choose a PDF first.");
-            return;
-        }
-
-        if (uploadButton) {
-            uploadButton.disabled = true;
-            uploadButton.innerHTML =
-                '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Uploading…';
+        if (!file) { alert("Please choose a PDF first."); return; }
+        if (uploadButton) { uploadButton.disabled = true; uploadButton.textContent = "Uploading…"; }
+        const loading = showStudyLoading(uploadForm, "Uploading and extracting your PDF…");
+        try {
+            const response = await fetch("/upload", { method: "POST", body: new FormData(uploadForm) });
+            const page = new DOMParser().parseFromString(await response.text(), "text/html");
+            const success = page.querySelector(".alert-success span")?.textContent?.trim();
+            const error = page.querySelector(".alert-error span")?.textContent?.trim();
+            if (!response.ok || error || !success) throw new Error(error || "The PDF could not be uploaded.");
+            let status = uploadForm.parentElement.querySelector(".study-form-status");
+            if (!status) { status = document.createElement("p"); status.className = "study-form-status"; uploadForm.insertAdjacentElement("afterend", status); }
+            status.textContent = success; status.classList.remove("study-inline-alert");
+            let current = uploadForm.parentElement.querySelector(".loaded-document");
+            if (!current) { current = document.createElement("div"); current.className = "loaded-document"; uploadForm.parentElement.appendChild(current); }
+            current.textContent = "Currently loaded: " + file.name;
+            uploadForm.reset(); if (fileNameDisplay) fileNameDisplay.textContent = "No file selected";
+        } catch (error) {
+            let status = uploadForm.parentElement.querySelector(".study-form-status");
+            if (!status) { status = document.createElement("p"); status.className = "study-form-status"; uploadForm.insertAdjacentElement("afterend", status); }
+            status.textContent = error.message || "Upload failed."; status.classList.add("study-inline-alert");
+        } finally {
+            loading?.remove();
+            if (uploadButton) { uploadButton.disabled = false; uploadButton.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Material'; }
         }
     });
 
@@ -118,12 +172,37 @@ document.addEventListener("DOMContentLoaded", () => {
     const questionInput = document.getElementById("question");
     const chatForm = document.getElementById("chat-form");
 
-    questionInput?.addEventListener("keydown", event => {
-        if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            chatForm?.requestSubmit();
+    questionInput?.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); chatForm?.requestSubmit(); } });
+    chatForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!questionInput?.value.trim()) return;
+        const button = chatForm.querySelector('button[type="submit"]');
+        const original = button?.innerHTML;
+        if (button) { button.disabled = true; button.textContent = "Thinking…"; }
+        const loading = showStudyLoading(chatForm, "StudyMate is reading your material and preparing an answer…");
+        try {
+            const response = await fetch("/ask", { method: "POST", body: new FormData(chatForm), headers: { "X-Requested-With": "XMLHttpRequest" } });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.message || "The answer could not be generated.");
+            let box = document.querySelector(".answer-box");
+            if (!box) {
+                box = document.createElement("div"); box.className = "answer-box";
+                const heading = document.createElement("div"); heading.className = "answer-heading";
+                const strong = document.createElement("strong"); strong.textContent = "StudyMate’s answer"; heading.appendChild(strong);
+                const content = document.createElement("div"); content.className = "answer-content"; content.id = "answer-content"; content.setAttribute("aria-live", "polite");
+                box.append(heading, content); chatForm.insertAdjacentElement("beforebegin", box);
+            }
+            renderStudyMarkdown(box.querySelector(".answer-content"), data.answer);
+            questionInput.value = ""; box.scrollIntoView({ behavior: "smooth", block: "center" });
+        } catch (error) {
+            let status = chatForm.parentElement.querySelector(".study-form-status");
+            if (!status) { status = document.createElement("p"); status.className = "study-form-status"; chatForm.insertAdjacentElement("afterend", status); }
+            status.textContent = error.message || "Something went wrong. Please try again."; status.classList.add("study-inline-alert");
+        } finally {
+            loading?.remove(); if (button) { button.disabled = false; button.innerHTML = original || "Ask AI"; }
         }
     });
+    const initialAnswer = document.getElementById("answer-content"); if (initialAnswer) renderStudyMarkdown(initialAnswer, initialAnswer.textContent);
 
     // Quiz option selection and generation state.
     document.querySelectorAll(".question-options input[type='radio']").forEach(input => {
@@ -140,10 +219,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const quizButton = quizForm?.querySelector('button[type="submit"]');
 
     quizForm?.addEventListener("submit", () => {
-        if (quizButton) {
-            quizButton.disabled = true;
-            quizButton.textContent = "Generating quiz…";
-        }
+        sessionStorage.setItem("studymate-restore-scroll", String(window.scrollY));
+        if (quizButton) { quizButton.disabled = true; quizButton.textContent = "Checking answers…"; }
+        showStudyLoading(quizForm, "Checking your answers and preparing the results…");
+    });
+    const classicQuizForm = document.getElementById("classic-quiz-generator");
+    classicQuizForm?.addEventListener("submit", () => {
+        sessionStorage.setItem("studymate-restore-scroll", String(window.scrollY));
+        const button = classicQuizForm.querySelector('button[type="submit"]');
+        if (button) { button.disabled = true; button.textContent = "Generating quiz…"; }
+        showStudyLoading(classicQuizForm, "Generating questions from your uploaded material…");
     });
 
     // Feedback API: use the field names and endpoint implemented by Flask.

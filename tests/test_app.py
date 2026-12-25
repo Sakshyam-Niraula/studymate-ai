@@ -11,7 +11,7 @@ import fitz
 import Studymate as study_app
 
 
-class StudyMateAppTests(unittest.TestCase):
+class StudyMateAppTests(unittest.TestCase):  # includes async tutor response coverage
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.original_upload_folder = study_app.UPLOAD_FOLDER
@@ -68,6 +68,21 @@ class StudyMateAppTests(unittest.TestCase):
             material = study_app.get_study_material()
 
         self.assertEqual(material, "Restored study material from Supabase.")
+
+    def test_ajax_tutor_returns_json_without_full_page_reload(self):
+        with patch.object(study_app, "get_study_material", return_value="An electron carries a negative charge."), patch.object(
+            study_app, "get_relevant_study_text", return_value="An electron carries a negative charge."
+        ), patch.object(study_app, "ask_gemini", return_value="An electron has a negative charge of -1.6 × 10⁻¹⁹ C."):
+            response = self.client.post(
+                "/ask",
+                data={"question": "What charge does an electron carry?"},
+                headers={"X-Requested-With": "XMLHttpRequest"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/json")
+        payload = response.get_json()
+        self.assertTrue(payload["success"])
+        self.assertIn("negative charge", payload["answer"])
 
     def test_failed_ai_request_does_not_consume_chat_limit(self):
         with patch.object(study_app, "get_study_material", return_value="Sample study material."), patch.object(
