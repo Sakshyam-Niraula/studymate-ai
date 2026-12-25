@@ -143,5 +143,38 @@ class StudyMateAppTests(unittest.TestCase):
         self.assertIn(b"Only PDF files are allowed", response.data)
 
 
+    def test_study_tools_require_uploaded_material(self):
+        for tool in ("summary", "notes", "flashcards"):
+            response = self.client.post(f"/study-tools/{tool}")
+            self.assertEqual(response.status_code, 400)
+            self.assertIn(b"Upload a PDF first", response.data)
+
+    def test_summary_and_notes_tools(self):
+        with patch.object(study_app, "get_study_material", return_value="Cell theory explains that all living organisms are made of cells."), patch.object(
+            study_app, "ask_gemini", return_value="## Cell theory\\nAll living organisms are made of cells."
+        ):
+            for tool in ("summary", "notes"):
+                response = self.client.post(f"/study-tools/{tool}")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(b"All living organisms", response.data)
+
+    def test_flashcards_tool_parses_cards(self):
+        raw = '[{"front":"What is a cell?","back":"The basic unit of life."}]'
+        with patch.object(study_app, "get_study_material", return_value="Cells are the basic units of life."), patch.object(
+            study_app, "ask_gemini", return_value=raw
+        ):
+            response = self.client.post("/study-tools/flashcards")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"What is a cell?", response.data)
+        self.assertIn(b"The basic unit of life.", response.data)
+
+    def test_relevant_document_retrieval_limits_context(self):
+        material = ("Photosynthesis converts light energy into chemical energy.\\n\\n" + "Unrelated material.\\n\\n") * 500
+        with patch.object(study_app, "get_study_material", return_value=material):
+            relevant = study_app.get_relevant_study_text("Explain photosynthesis", max_chars=1200)
+        self.assertLessEqual(len(relevant), 1200)
+        self.assertIn("Photosynthesis", relevant)
+
+
 if __name__ == "__main__":
     unittest.main()
