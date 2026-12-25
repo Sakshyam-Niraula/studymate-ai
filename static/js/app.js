@@ -311,6 +311,70 @@ document.addEventListener("DOMContentLoaded", () => {
         revealElements.forEach(element => element.classList.add("visible"));
     }
 
+    // Load the student's private activity summary.
+    const progressRoot = document.getElementById("progress");
+    if (progressRoot) {
+        const progressSync = document.getElementById("progress-sync");
+        const progressFields = {
+            uploads: "progress-uploads",
+            questions: "progress-questions",
+            quizzes: "progress-quizzes",
+            flashcards: "progress-flashcards"
+        };
+        const activityLabels = {
+            pdf_uploaded: "Uploaded a PDF",
+            tutor_question: "Asked the AI tutor a question",
+            quiz_generated: "Generated a quiz",
+            quiz_completed: "Completed a quiz",
+            flashcards_generated: "Created flashcards",
+            notes_generated: "Generated study notes",
+            summary_generated: "Created a study summary"
+        };
+        fetch("/api/dashboard-summary")
+            .then(response => {
+                if (!response.ok) throw new Error("Progress could not be loaded.");
+                return response.json();
+            })
+            .then(data => {
+                Object.entries(progressFields).forEach(([key, id]) => {
+                    const node = document.getElementById(id);
+                    if (node) node.textContent = Number(data[key] || 0).toLocaleString();
+                });
+                if (progressSync) progressSync.textContent = data.synced
+                    ? "Synced to your account"
+                    : "Device session only";
+                const list = document.getElementById("progress-recent");
+                if (!list) return;
+                list.replaceChildren();
+                const recent = Array.isArray(data.recent) ? data.recent : [];
+                if (!recent.length) {
+                    const empty = document.createElement("p");
+                    empty.className = "activity-empty";
+                    empty.textContent = "No activity yet. Upload a PDF or start a focus session to begin.";
+                    list.appendChild(empty);
+                    return;
+                }
+                recent.forEach(item => {
+                    const row = document.createElement("div");
+                    row.className = "activity-row";
+                    const icon = document.createElement("span");
+                    icon.className = "activity-row-icon";
+                    icon.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
+                    const title = document.createElement("strong");
+                    title.textContent = activityLabels[item.activity_type] || "Study activity";
+                    const time = document.createElement("time");
+                    const date = new Date(item.created_at);
+                    time.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+                    row.append(icon, title, time);
+                    list.appendChild(row);
+                });
+            })
+            .catch(error => {
+                if (progressSync) progressSync.textContent = "Progress temporarily unavailable";
+                console.warn("StudyMate progress:", error);
+            });
+    }
+
     console.info("StudyMate AI frontend initialized.");
 
 
