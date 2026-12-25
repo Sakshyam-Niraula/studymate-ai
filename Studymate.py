@@ -260,7 +260,7 @@ def record_activity(activity_type, metadata=None):
     allowed = {
         "pdf_uploaded", "tutor_question", "quiz_generated", "quiz_completed",
         "flashcards_generated", "notes_generated", "summary_generated",
-        "neb_resource_generated",
+        "neb_resource_generated", "ai_request_succeeded", "ai_request_failed",
     }
     if activity_type not in allowed:
         return False
@@ -1082,8 +1082,10 @@ def get_retry_delay(attempt):
 # =========================================================
 
 def ask_gemini(prompt):
+    request_started = time.perf_counter()
 
     if client is None:
+        record_activity("ai_request_failed", {"duration_ms": 0, "reason": "not_configured"})
         return "StudyMate's AI service is not configured yet."
 
     models_to_try = [
@@ -1152,6 +1154,10 @@ def ask_gemini(prompt):
                 )
                 print("==============================")
 
+                record_activity(
+                    "ai_request_succeeded",
+                    {"duration_ms": int((time.perf_counter() - request_started) * 1000)},
+                )
                 return response_text
 
             except Exception as e:
@@ -1253,6 +1259,11 @@ def ask_gemini(prompt):
             "the AI service did not respond. "
             "Please wait a few seconds and try again."
         )
+
+    record_activity(
+        "ai_request_failed",
+        {"duration_ms": int((time.perf_counter() - request_started) * 1000)},
+    )
 
     return (
         "Gemini is temporarily unavailable. "
