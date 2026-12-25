@@ -329,7 +329,8 @@ document.addEventListener("DOMContentLoaded", () => {
             quiz_completed: "Completed a quiz",
             flashcards_generated: "Created flashcards",
             notes_generated: "Generated study notes",
-            summary_generated: "Created a study summary"
+            summary_generated: "Created a study summary",
+            neb_resource_generated: "Generated NEB practice material"
         };
         fetch("/api/dashboard-summary")
             .then(response => {
