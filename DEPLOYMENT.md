@@ -1,44 +1,78 @@
-# StudyMate AI deployment notes
+# StudyMate AI
 
-## Required environment variables
+StudyMate is a student workspace for PDF-grounded tutoring, generated study resources, NEB-aligned practice, quizzes, and focus sessions.
 
-Configure these values in the hosting provider's environment settings:
+## Local development
 
-- `FLASK_SECRET_KEY`: a long, random secret used to sign Flask sessions. Keep it stable between deploys. Generate one locally with `python -c "import secrets; print(secrets.token_hex(32))"`.
-- `GEMINI_API_KEY`: the API key for the Gemini project.
-- `GEMINI_MODEL`: primary model available to that Gemini project.
-- `GEMINI_FALLBACK_MODEL`: a second model available to that Gemini project.
-- `FLASK_DEBUG`: keep this set to `false` in production.
+1. Use Python 3.11.
+2. Create a virtual environment and install dependencies:
 
-The model names in `.env.example` are defaults, not a guarantee that every Gemini project has access to them. If the API reports a model-not-found error, set the two model variables to model IDs that are available in the project's Gemini API model list.
+   ```bash
+   python -m venv .venv
+   # Windows: .venv\\Scripts\\activate
+   # macOS/Linux: source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
 
-## Render
+3. Copy `.env.example` to `.env` and configure the required values.
+4. Run the Flask app:
 
-Use this start command if the service does not already have one:
+   ```bash
+   flask --app Studymate run --debug
+   ```
 
-```bash
-gunicorn --workers 1 --threads 4 --timeout 120 Studymate:app
-```
+## Required server environment variables
 
-Add the environment variables above in the Render service dashboard. Do not put secrets in source code, commits, screenshots, or public issue reports.
+- `FLASK_SECRET_KEY`: stable, random secret used to sign browser sessions. Keep it identical across instances and deployments.
+- `GEMINI_API_KEY`: server-side Gemini API key.
+- `SUPABASE_URL`: URL of the dedicated StudyMate Supabase project.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role/secret key. Never place it in browser code or a public repository.
 
-## Beta storage note
+Optional:
+- `GEMINI_MODEL`: model ID available to the Gemini project.
+- `GEMINI_FALLBACK_MODEL`: second model ID available to the Gemini project.
+- `FLASK_DEBUG`: keep false in production.
 
-Study materials, feedback and the active quiz are currently stored in the app's local `uploads/` directory. This is suitable for the current temporary beta workflow, but local files on a typical Render web service are ephemeral and can disappear after a restart or redeploy. Do not promise long-term document or feedback retention until persistent storage or a database is added.
+Never paste secrets into chat, GitHub issues, screenshots, or source files.
 
-## Student Beta limits
+## Supabase setup
 
-The current per-session limits are intentionally unchanged:
+Run `supabase/product_ready_setup.sql` once in the SQL Editor of the **StudyMate Supabase project**. It creates private tables for PDF sessions, feedback, activity events, focus sessions, and saved resources, plus the private PDF storage bucket.
 
-- 5 successful AI tutor questions
-- 1 successfully generated quiz
+Confirm the project URL before running SQL. Do not run this script in another project (for example, Nirauloom).
 
-These counters are stored in the signed Flask session. They are session-level beta controls, not account-based quotas.
+The Flask backend accesses private data using the service-role key. The key must remain server-side. Student browser code does not receive direct table access.
+
+## Deployment
+
+The Vercel project is `studymate`. Configure all required server environment variables in Vercel. `FLASK_SECRET_KEY` must be stable across Production, Preview, and Development. Preview deployments also need the Gemini and Supabase variables to exercise real AI and persistence workflows; only provide those secrets to protected previews of reviewed code.
+
+The Vercel entrypoint is `api/index.py`; routing is configured in `vercel.json`.
+
+## Student workspace and privacy
+
+- The current product uses a private anonymous browser workspace. It does not yet provide email/password sign-in or cross-device account access.
+- The browser's signed session cookie identifies the workspace. Keep `FLASK_SECRET_KEY` stable or students may lose access to their previous anonymous workspace.
+- Students can delete the current browser workspace from the Privacy and your data section.
+- Clearing browser cookies or using another browser creates a different workspace.
+- Uploaded PDFs are private. Do not make the storage bucket public.
+- NEB material is AI-generated practice support, not an official NEB question bank or past paper. Students should verify syllabus-specific details against their current textbook and teacher's guidance.
+
+## Fair-use limits
+
+Current limits are per signed browser session, not account-wide:
+- 20 AI tutor questions
+- 5 quiz generations
+- 5 NEB AI generations
+
+These limits help control API usage during the student preview. They are not a substitute for authenticated, server-side account quotas.
 
 ## Tests
 
-Run the regression suite with:
+Run:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+The GitHub Actions workflow runs this test suite on feature-branch pushes. A successful unit test run does not replace real end-to-end checks of Gemini, Supabase storage, and the deployed browser experience.
