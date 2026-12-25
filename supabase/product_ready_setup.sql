@@ -48,7 +48,7 @@ alter table public.study_activity add constraint study_activity_activity_type_ch
     check (activity_type in (
         'pdf_uploaded', 'tutor_question', 'quiz_generated', 'quiz_completed',
         'flashcards_generated', 'notes_generated', 'summary_generated',
-        'neb_resource_generated'
+        'neb_resource_generated', 'ai_request_succeeded', 'ai_request_failed'
     ));
 alter table public.study_activity enable row level security;
 revoke all on public.study_activity from anon, authenticated;
