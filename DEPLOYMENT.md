@@ -27,8 +27,10 @@ StudyMate is a student workspace for PDF-grounded tutoring, generated study reso
 - `GEMINI_API_KEY`: server-side Gemini API key.
 - `SUPABASE_URL`: URL of the dedicated StudyMate Supabase project.
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role/secret key. Never place it in browser code or a public repository.
+- `STUDYMATE_ADMIN_TOKEN`: optional long random token protecting the aggregate admin analytics page at `/admin`. Keep it secret; the token is entered into the page only for the current visit.
 
 Optional:
+- `STUDYMATE_ADMIN_TOKEN`: long random secret for the private admin analytics page.
 - `GEMINI_MODEL`: model ID available to the Gemini project.
 - `GEMINI_FALLBACK_MODEL`: second model ID available to the Gemini project.
 - `FLASK_DEBUG`: keep false in production.
