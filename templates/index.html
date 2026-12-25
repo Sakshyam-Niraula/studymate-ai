@@ -94,7 +94,7 @@
             <a href="#flashcards" class="nav-item">
                 <i class="fa-solid fa-layer-group"></i>
                 <span>Flashcards</span>
-                <span class="nav-badge">SOON</span>
+                
             </a>
 
             <a href="#quiz" class="nav-item">
@@ -579,21 +579,16 @@
                             <div class="action-icon purple-icon">
                                 <i class="fa-solid fa-layer-group"></i>
                             </div>
-
-                            <span class="new-label">COMING SOON</span>
+                            <span class="available-label">AVAILABLE</span>
                         </div>
 
                         <h3>AI Flashcards</h3>
-
-                        <p>
-                            Flashcards are planned for a future StudyMate update.
-                        </p>
-
-                        <div class="tool-footer">
-                            <span>Active recall</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
+                        <p>Generate active-recall cards from your uploaded PDF. Tap each card to reveal its answer.</p>
+                        <form action="/study-tools/flashcards" method="POST">
+                            <button type="submit" class="primary-button">
+                                Create flashcards <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </form>
                     </div>
 
 
@@ -658,52 +653,30 @@
                     <!-- NOTES -->
 
                     <div class="tool-card">
-
                         <div class="tool-top">
-                            <div class="action-icon orange-icon">
-                                <i class="fa-solid fa-book-open"></i>
-                            </div>
-
-                            <span class="new-label">COMING SOON</span>
+                            <div class="action-icon orange-icon"><i class="fa-solid fa-book-open"></i></div>
+                            <span class="available-label">AVAILABLE</span>
                         </div>
-
                         <h3>AI Study Notes</h3>
-
-                        <p>
-                            Structured AI revision notes are planned for a future update.
-                        </p>
-
-                        <div class="tool-footer">
-                            <span>Smart revision</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
+                        <p>Turn your PDF into structured revision notes with headings, definitions and key points.</p>
+                        <form action="/study-tools/notes" method="POST">
+                            <button type="submit" class="primary-button">Generate notes <i class="fa-solid fa-arrow-right"></i></button>
+                        </form>
                     </div>
 
 
                     <!-- SUMMARY -->
 
                     <div class="tool-card">
-
                         <div class="tool-top">
-                            <div class="action-icon blue-icon">
-                                <i class="fa-solid fa-file-lines"></i>
-                            </div>
-
-                            <span class="new-label">COMING SOON</span>
+                            <div class="action-icon blue-icon"><i class="fa-solid fa-file-lines"></i></div>
+                            <span class="available-label">AVAILABLE</span>
                         </div>
-
                         <h3>AI Summaries</h3>
-
-                        <p>
-                            Document summaries are planned for a future update.
-                        </p>
-
-                        <div class="tool-footer">
-                            <span>Quick understanding</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
+                        <p>Create a concise, exam-friendly summary of your uploaded study material.</p>
+                        <form action="/study-tools/summary" method="POST">
+                            <button type="submit" class="primary-button">Summarise PDF <i class="fa-solid fa-arrow-right"></i></button>
+                        </form>
                     </div>
 
                 </div>
