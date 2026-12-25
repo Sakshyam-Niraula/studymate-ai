@@ -600,7 +600,12 @@ document.addEventListener("DOMContentLoaded", () => {
             const output = createText("div", "neb-text-output", typeof data.content === "string" ? data.content : JSON.stringify(data.content, null, 2));
             nebResult.appendChild(output);
         }
-        const saved = createText("p", "neb-saved-status", data.saved ? "Saved to your resource library." : "Generated for this session. Cloud saving is not available yet.");
+        const savedMessage = data.storage === "cloud"
+            ? "Saved to your StudyMate library."
+            : (data.storage === "local"
+                ? "Saved on this device only. It may not survive browser or server storage cleanup."
+                : "Generated for this session; saving is unavailable.");
+        const saved = createText("p", "neb-saved-status", savedMessage);
         nebResult.appendChild(saved);
     };
 
