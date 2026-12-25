@@ -289,6 +289,39 @@ def record_activity(activity_type, metadata=None):
 
 
 
+def _sync_local_table(table_name, local_path):
+    """Retry local-only records after cloud storage becomes available."""
+    if not supabase_configured():
+        return False
+    pending = _read_local_list(local_path)
+    if not pending:
+        return True
+    base_url = os.environ["SUPABASE_URL"].rstrip("/")
+    for entry in reversed(pending):
+        try:
+            response = requests.post(
+                f"{base_url}/rest/v1/{table_name}?on_conflict=id",
+                headers=supabase_headers({
+                    "Prefer": "resolution=ignore-duplicates,return=minimal"
+                }),
+                json=entry,
+                timeout=10,
+            )
+            if response.status_code not in (200, 201, 204):
+                app.logger.warning("Local history sync failed for %s: status=%s", table_name, response.status_code)
+                return False
+        except requests.RequestException:
+            app.logger.exception("Local history sync failed for %s.", table_name)
+            return False
+    try:
+        os.remove(local_path)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        app.logger.exception("Synced local history file could not be removed.")
+    return True
+
+
 def _local_resources_path():
     return os.path.join(get_user_folder(), "study_resources.json")
 
@@ -336,6 +369,9 @@ def save_study_resource(resource_type, title, content, metadata=None):
 
 
 def get_saved_study_resources():
+    if supabase_configured():
+        _sync_local_table("study_resources", _local_resources_path())
+
     if supabase_configured():
         try:
             response = requests.get(
@@ -407,6 +443,10 @@ def delete_study_resource(resource_id):
 
 
 def get_dashboard_summary():
+    if supabase_configured():
+        _sync_local_table("study_activity", _local_activity_path())
+        _sync_local_table("focus_sessions", _local_focus_path())
+
     empty = {
         "uploads": 0, "questions": 0, "quizzes": 0,
         "flashcards": 0, "notes": 0, "summaries": 0, "neb_resources": 0,
