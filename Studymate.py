@@ -1865,24 +1865,29 @@ def delete_account_data():
     if supabase_configured():
         base_url = os.environ["SUPABASE_URL"].rstrip("/")
         try:
-            session_response = requests.get(
-                f"{base_url}/rest/v1/study_sessions",
+            storage_list = requests.post(
+                f"{base_url}/storage/v1/object/list/studymate-pdfs",
                 headers=supabase_headers(),
-                params={"user_id": f"eq.{user_id}", "select": "storage_path", "limit": "1"},
-                timeout=10,
+                json={"prefix": user_id, "limit": 1000, "offset": 0},
+                timeout=12,
             )
-            if session_response.status_code != 200:
+            if storage_list.status_code != 200:
                 cloud_error = True
             else:
-                stored = session_response.json()
-                if stored and stored[0].get("storage_path"):
-                    object_path = stored[0]["storage_path"]
-                    storage_response = requests.delete(
-                        f"{base_url}/storage/v1/object/studymate-pdfs/{object_path}",
+                objects = storage_list.json()
+                prefixes = [
+                    f"{user_id}/{item['name']}"
+                    for item in objects
+                    if isinstance(item, dict) and item.get("name")
+                ]
+                if prefixes:
+                    storage_delete = requests.delete(
+                        f"{base_url}/storage/v1/object/studymate-pdfs",
                         headers=supabase_headers(),
-                        timeout=12,
+                        json={"prefixes": prefixes},
+                        timeout=15,
                     )
-                    if storage_response.status_code not in (200, 204, 404):
+                    if storage_delete.status_code not in (200, 204):
                         cloud_error = True
             for table in ("study_sessions", "study_activity", "focus_sessions", "user_feedback", "study_resources"):
                 response = requests.delete(
