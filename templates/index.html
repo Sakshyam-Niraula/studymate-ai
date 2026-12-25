@@ -682,9 +682,7 @@
                             <strong>StudyMate's answer</strong>
                         </div>
 
-                        <div class="answer-content">
-                            {{ answer }}
-                        </div>
+                        <div class="answer-content" id="answer-content" aria-live="polite" aria-atomic="true">{{ answer }}</div>
 
                         <div class="feedback-section">
 
@@ -818,7 +816,7 @@
                             based on your uploaded study material.
                         </p>
 
-                        <form action="/quiz" method="POST">
+                        <form action="/quiz" method="POST" id="classic-quiz-generator">
 
                             <div class="form-field">
                                 <label for="num_questions">
@@ -1091,7 +1089,7 @@
 
 
 <!-- JAVASCRIPT -->
-<script src="{{ url_for('static', filename='js/app.js') }}?v=2.4.0" defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=2.5.0" defer></script>
 
 </body>
 </html>
