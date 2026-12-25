@@ -319,7 +319,8 @@ document.addEventListener("DOMContentLoaded", () => {
             uploads: "progress-uploads",
             questions: "progress-questions",
             quizzes: "progress-quizzes",
-            flashcards: "progress-flashcards"
+            flashcards: "progress-flashcards",
+            neb_resources: "progress-neb"
         };
         const activityLabels = {
             pdf_uploaded: "Uploaded a PDF",
@@ -701,7 +702,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 uploads: "progress-uploads",
                 questions: "progress-questions",
                 quizzes: "progress-quizzes",
-                flashcards: "progress-flashcards"
+                flashcards: "progress-flashcards",
+                neb_resources: "progress-neb"
             };
             Object.entries(fields).forEach(([key, id]) => {
                 const node = document.getElementById(id);
