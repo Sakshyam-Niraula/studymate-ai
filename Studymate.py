@@ -1311,6 +1311,8 @@ def ask():
                 message=message,
                 usage=current_usage,
             ), status
+        # Preserve the dashboard's established HTML form contract; AJAX callers
+        # still receive the explicit HTTP error status above.
         return render_template(
             "index.html",
             answer=answer,
@@ -1321,7 +1323,7 @@ def ask():
                 "quiz_generations": MAX_QUIZ_GENERATIONS,
                 "neb_generations": MAX_NEB_GENERATIONS,
             },
-        ), status
+        ), 200
 
     if len(question) > MAX_QUESTION_CHARS:
         return respond(error=f"Please keep your question under {MAX_QUESTION_CHARS} characters.", status=400)
