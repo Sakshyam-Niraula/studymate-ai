@@ -55,6 +55,7 @@ ALLOWED_EXTENSIONS = {"pdf"}
 
 MAX_CHAT_QUESTIONS = 20
 MAX_QUIZ_GENERATIONS = 5
+MAX_NEB_GENERATIONS = 5
 MAX_PDF_PAGES = 250
 MAX_STUDY_TEXT_CHARS = 120000
 MAX_QUESTION_CHARS = 1000
@@ -142,7 +143,8 @@ def get_user_id():
 def get_beta_usage():
     return {
         "chat_questions": session.get("chat_questions", 0),
-        "quiz_generations": session.get("quiz_generations", 0)
+        "quiz_generations": session.get("quiz_generations", 0),
+        "neb_generations": session.get("neb_generations", 0)
     }
 
 
@@ -152,7 +154,8 @@ def inject_beta_limits():
         "beta_usage": get_beta_usage(),
         "beta_limits": {
             "chat_questions": MAX_CHAT_QUESTIONS,
-            "quiz_generations": MAX_QUIZ_GENERATIONS
+            "quiz_generations": MAX_QUIZ_GENERATIONS,
+            "neb_generations": MAX_NEB_GENERATIONS
         }
     }
 
@@ -1812,6 +1815,13 @@ def submit_quiz():
 
     percentage = int(
         (score / total) * 100
+    )
+
+    save_study_resource(
+        "quiz_result",
+        f"Quiz result: {score}/{total}",
+        {"score": score, "total": total, "percentage": percentage, "results": results},
+        {"question_count": total},
     )
 
     try:
