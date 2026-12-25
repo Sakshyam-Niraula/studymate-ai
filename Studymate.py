@@ -2248,7 +2248,7 @@ def save_focus_session():
         return {
             "success": True,
             "storage": "local",
-            "message": "Session saved in this browser workspace. Cloud sync is unavailable.",
+            "message": "Session saved temporarily. Cloud storage is unavailable.",
         }, 200
     return {"success": False, "message": "The focus session could not be saved."}, 502
 
