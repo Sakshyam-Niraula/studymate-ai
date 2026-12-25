@@ -26,12 +26,13 @@ if not os.environ.get("FLASK_SECRET_KEY"):
     )
 
 UPLOAD_FOLDER = "uploads"
+IS_PRODUCTION = bool(os.environ.get("RENDER") or os.environ.get("VERCEL"))
 app.config.update(
     UPLOAD_FOLDER=UPLOAD_FOLDER,
     MAX_CONTENT_LENGTH=20 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
+    SESSION_COOKIE_SECURE=IS_PRODUCTION,
 )
 
 ALLOWED_EXTENSIONS = {"pdf"}
@@ -102,7 +103,7 @@ def add_security_headers(response):
         "Permissions-Policy",
         "camera=(), microphone=(), geolocation=()"
     )
-    if os.environ.get("RENDER"):
+    if IS_PRODUCTION:
         response.headers.setdefault(
             "Strict-Transport-Security",
             "max-age=31536000; includeSubDomains"
