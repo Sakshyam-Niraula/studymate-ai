@@ -2036,6 +2036,106 @@ def delete_account_data():
     return {"success": True, "message": "This browser session's StudyMate data has been deleted."}, 200
 
 
+@app.route("/admin", methods=["GET"])
+def admin_dashboard():
+    return render_template("admin.html")
+
+
+@app.route("/api/admin/metrics", methods=["GET"])
+def admin_metrics():
+    configured_token = os.environ.get("STUDYMATE_ADMIN_TOKEN", "")
+    if not configured_token:
+        return {"success": False, "message": "Admin analytics are not configured."}, 503
+    supplied_token = request.headers.get("Authorization", "")
+    if supplied_token.startswith("Bearer "):
+        supplied_token = supplied_token[7:]
+    if not secrets.compare_digest(supplied_token, configured_token):
+        return {"success": False, "message": "Access denied."}, 401
+    if not supabase_configured():
+        return {"success": False, "message": "Cloud analytics storage is not configured."}, 503
+
+    base_url = os.environ["SUPABASE_URL"].rstrip("/")
+    headers = supabase_headers()
+    try:
+        activity_response = requests.get(
+            f"{base_url}/rest/v1/study_activity",
+            headers=headers,
+            params={"select": "user_id,activity_type,created_at,metadata", "order": "created_at.desc", "limit": "10000"},
+            timeout=15,
+        )
+        sessions_response = requests.get(
+            f"{base_url}/rest/v1/study_sessions",
+            headers=headers,
+            params={"select": "user_id", "limit": "10000"},
+            timeout=15,
+        )
+        focus_response = requests.get(
+            f"{base_url}/rest/v1/focus_sessions",
+            headers=headers,
+            params={"select": "user_id,duration_minutes,created_at", "limit": "10000"},
+            timeout=15,
+        )
+        feedback_response = requests.get(
+            f"{base_url}/rest/v1/user_feedback",
+            headers=headers,
+            params={"select": "id,created_at", "limit": "10000"},
+            timeout=15,
+        )
+        responses = (activity_response, sessions_response, focus_response, feedback_response)
+        if any(response.status_code != 200 for response in responses):
+            app.logger.error("Admin analytics query failed: statuses=%s", [r.status_code for r in responses])
+            return {"success": False, "message": "Analytics are temporarily unavailable."}, 502
+
+        activities = activity_response.json()
+        sessions = sessions_response.json()
+        focus_rows = focus_response.json()
+        feedback_rows = feedback_response.json()
+        from datetime import datetime, timedelta, timezone
+        cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+        active_users = set()
+        all_users = {str(row.get("user_id")) for row in sessions if row.get("user_id")}
+        counts = {
+            "pdf_uploads": 0, "tutor_questions": 0, "quizzes": 0,
+            "neb_resources": 0, "flashcard_sets": 0, "notes": 0, "summaries": 0,
+        }
+        for row in activities:
+            user_id = row.get("user_id")
+            if user_id:
+                all_users.add(str(user_id))
+            created = row.get("created_at")
+            try:
+                created_at = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                created_at = None
+            if user_id and created_at and created_at >= cutoff:
+                active_users.add(str(user_id))
+            key = {
+                "pdf_uploaded": "pdf_uploads",
+                "tutor_question": "tutor_questions",
+                "quiz_generated": "quizzes",
+                "neb_resource_generated": "neb_resources",
+                "flashcards_generated": "flashcard_sets",
+                "notes_generated": "notes",
+                "summary_generated": "summaries",
+            }.get(row.get("activity_type"))
+            if key:
+                counts[key] += 1
+        focus_minutes = sum(int(row.get("duration_minutes", 0)) for row in focus_rows)
+        return {
+            "success": True,
+            "active_workspaces_7d": len(active_users),
+            "total_workspaces_seen": len(all_users),
+            "feedback_received": len(feedback_rows),
+            "focus_sessions": len(focus_rows),
+            "focus_minutes": focus_minutes,
+            "sampled": any(len(rows) >= 10000 for rows in (activities, sessions, focus_rows, feedback_rows)),
+            **counts,
+        }, 200
+    except (requests.RequestException, ValueError, TypeError):
+        app.logger.exception("Admin analytics request failed.")
+        return {"success": False, "message": "Analytics are temporarily unavailable."}, 502
+
+
 @app.route("/healthz", methods=["GET"])
 def health_check():
     return {"status": "ok", "service": "StudyMate AI"}, 200
