@@ -255,7 +255,7 @@ def save_local_focus_session(entry):
     return _append_local_record(_local_focus_path(), local_entry)
 
 
-def record_activity(activity_type, metadata=None):
+def record_activity(activity_type, metadata=None, timeout=8):
     """Record counts and timestamps only; never store prompts or document text."""
     allowed = {
         "pdf_uploaded", "tutor_question", "quiz_generated", "quiz_completed",
@@ -277,7 +277,7 @@ def record_activity(activity_type, metadata=None):
                 f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/study_activity",
                 headers=supabase_headers({"Prefer": "return=minimal"}),
                 json=entry,
-                timeout=8,
+                timeout=timeout,
             )
             if response.status_code in (200, 201, 204):
                 return True
@@ -1085,7 +1085,7 @@ def ask_gemini(prompt):
     request_started = time.perf_counter()
 
     if client is None:
-        record_activity("ai_request_failed", {"duration_ms": 0, "reason": "not_configured"})
+        record_activity("ai_request_failed", {"duration_ms": 0, "reason": "not_configured"}, timeout=2)
         return "StudyMate's AI service is not configured yet."
 
     models_to_try = [
@@ -1157,6 +1157,7 @@ def ask_gemini(prompt):
                 record_activity(
                     "ai_request_succeeded",
                     {"duration_ms": int((time.perf_counter() - request_started) * 1000)},
+                    timeout=2,
                 )
                 return response_text
 
@@ -1207,6 +1208,7 @@ def ask_gemini(prompt):
                     record_activity(
                         "ai_request_failed",
                         {"duration_ms": int((time.perf_counter() - request_started) * 1000)},
+                        timeout=2,
                     )
                     return (
                         "StudyMate couldn't complete that AI request. "
@@ -1259,6 +1261,7 @@ def ask_gemini(prompt):
         record_activity(
             "ai_request_failed",
             {"duration_ms": int((time.perf_counter() - request_started) * 1000)},
+            timeout=2,
         )
 
         return (
@@ -2073,6 +2076,8 @@ def admin_metrics():
     if not supabase_configured():
         return {"success": False, "message": "Cloud analytics storage is not configured."}, 503
 
+    _sync_local_table("study_activity", _local_activity_path())
+    _sync_local_table("focus_sessions", _local_focus_path())
     base_url = os.environ["SUPABASE_URL"].rstrip("/")
     headers = supabase_headers()
     try:
