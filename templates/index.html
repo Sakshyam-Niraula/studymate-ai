@@ -431,11 +431,24 @@
             <!-- SAVED RESOURCE LIBRARY -->
             <section class="content-section saved-resources-section" id="saved-resources">
                 <div class="section-heading">
-                    <div><h2>Your saved resources</h2><p>Keep generated notes, summaries, flashcards and practice sets together.</p></div>
+                    <div><h2>Your study history</h2><p>Reopen past AI chats, summaries, notes, flashcards, quizzes and NEB resources.</p></div>
                     <button type="button" class="secondary-button" id="refresh-resources"><i class="fa-solid fa-rotate"></i> Refresh</button>
                 </div>
+                <div class="history-toolbar">
+                    <label class="sr-only" for="history-filter">Filter study history</label>
+                    <select id="history-filter" class="history-filter">
+                        <option value="all">All history</option>
+                        <option value="chat">Chat history</option>
+                        <option value="summary">Summary history</option>
+                        <option value="flashcards">Flashcards</option>
+                        <option value="notes">Notes</option>
+                        <option value="quiz">Quizzes</option>
+                        <option value="neb">NEB resources</option>
+                    </select>
+                    <span class="history-privacy-note">Private to this browser workspace</span>
+                </div>
                 <div class="saved-resource-list" id="saved-resource-list">
-                    <p class="activity-empty">Loading your saved resources…</p>
+                    <p class="activity-empty">Loading your study history…</p>
                 </div>
             </section>
 
