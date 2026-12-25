@@ -2617,3 +2617,7 @@ select:focus-visible, textarea:focus-visible {
 .status-indicator.status-warning { background:#f59e0b; box-shadow:0 0 0 4px rgba(245,158,11,.12); }
 
 .neb-form-grid label[hidden] { display: none; }
+
+.neb-official-links { display:flex; flex-wrap:wrap; gap:9px 16px; margin-top:17px; padding-top:14px; border-top:1px solid var(--border); }
+.neb-official-links a { display:inline-flex; align-items:center; gap:7px; color:var(--primary); font-size:10px; font-weight:800; text-decoration:none; }
+.neb-official-links a:hover { text-decoration:underline; }
