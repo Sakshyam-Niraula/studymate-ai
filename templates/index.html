@@ -851,6 +851,34 @@
 </div>
 
 
+    <!-- SITE-WIDE FEEDBACK -->
+    <details class="feedback-fab" id="site-feedback">
+        <summary aria-label="Send StudyMate feedback">
+            <i class="fa-regular fa-message" aria-hidden="true"></i>
+            <span>Feedback</span>
+        </summary>
+        <form class="feedback-fab-panel" id="site-feedback-form">
+            <div class="feedback-fab-heading">
+                <strong>Help us improve StudyMate</strong>
+                <span>Your feedback helps make this better for students.</span>
+            </div>
+            <label for="site-feedback-type">What is this about?</label>
+            <select id="site-feedback-type" name="feedback_type" required>
+                <option value="suggestion">A suggestion</option>
+                <option value="bug">Something isn't working</option>
+                <option value="other">General feedback</option>
+            </select>
+            <label for="site-feedback-details">Your message</label>
+            <textarea id="site-feedback-details" name="details" maxlength="1000"
+                      placeholder="Tell us what would make StudyMate better…" required></textarea>
+            <button type="submit" class="primary-button" id="site-feedback-submit">
+                Send feedback <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+            <p class="site-feedback-status" id="site-feedback-status" role="status" aria-live="polite"></p>
+        </form>
+    </details>
+
+
 <!-- JAVASCRIPT -->
 <script src="{{ url_for('static', filename='js/app.js') }}?v=2.0.0" defer></script>
 
