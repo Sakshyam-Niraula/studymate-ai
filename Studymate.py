@@ -345,7 +345,7 @@ def save_study_resource(resource_type, title, content, metadata=None):
                 f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/study_resources",
                 headers=supabase_headers({"Prefer": "return=minimal"}),
                 json=entry,
-                timeout=2.5,
+                timeout=1.5,
             )
             if response.status_code in (200, 201, 204):
                 return {"id": resource_id, "storage": "cloud"}
