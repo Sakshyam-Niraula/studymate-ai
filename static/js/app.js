@@ -326,9 +326,11 @@ document.addEventListener("DOMContentLoaded", () => {
         try { saved = JSON.parse(localStorage.getItem(storeKey) || "{}"); } catch (_) {}
         const settings = { ...defaults, ...(saved.settings || {}) };
         let mode = ["focus", "short", "long"].includes(saved.mode) ? saved.mode : "focus";
-        let running = Boolean(saved.running && Number(saved.deadline) > Date.now());
+        let running = Boolean(saved.running);
         let deadline = running ? Number(saved.deadline) : null;
-        let remaining = Number.isFinite(saved.remaining) ? saved.remaining : settings[mode] * 60;
+        let remaining = running && Number(deadline) > Date.now()
+            ? Math.ceil((Number(deadline) - Date.now()) / 1000)
+            : (Number.isFinite(saved.remaining) ? saved.remaining : settings[mode] * 60);
         let completedInCycle = Math.max(0, Math.min(3, Number(saved.completedInCycle) || 0));
         let history = Array.isArray(saved.history) ? saved.history.filter(item => item && item.date && Number.isFinite(item.minutes)) : [];
 
@@ -451,6 +453,7 @@ document.addEventListener("DOMContentLoaded", () => {
         render();
         if (running) status("Timer restored. Your focus session is still running.");
         window.setInterval(tick, 500);
+        if (running && Number(deadline) <= Date.now()) tick();
         document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
     }
 });
