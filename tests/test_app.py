@@ -126,6 +126,23 @@ class StudyMateAppTests(unittest.TestCase):
             user_id = session["user_id"]
         self.assertFalse(os.path.exists(os.path.join(self.temp_dir.name, user_id, "quiz.json")))
 
+    def test_dashboard_summary_api_returns_student_metrics(self):
+        expected = {
+            "uploads": 2,
+            "questions": 7,
+            "quizzes": 1,
+            "flashcards": 3,
+            "notes": 1,
+            "summaries": 1,
+            "recent": [],
+            "synced": True,
+        }
+        with patch.object(study_app, "get_dashboard_summary", return_value=expected):
+            response = self.client.get("/api/dashboard-summary")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["questions"], 7)
+        self.assertTrue(response.get_json()["synced"])
+
     def test_pomodoro_session_endpoint_accepts_valid_focus_session(self):
         response = self.client.post(
             "/api/focus-sessions",
