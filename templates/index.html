@@ -117,6 +117,11 @@
                 <span>Saved Resources</span>
             </a>
 
+            <a href="#privacy" class="nav-item">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Privacy & Data</span>
+            </a>
+
             <a href="#pomodoro" class="nav-item">
                 <i class="fa-solid fa-stopwatch"></i>
                 <span>Focus Timer</span>
@@ -128,27 +133,18 @@
 
             <div class="beta-card">
                 <div class="beta-card-icon">
-                    <i class="fa-solid fa-flask"></i>
+                    <i class="fa-solid fa-graduation-cap"></i>
                 </div>
-
-                <strong>Student Beta</strong>
-
-                <p>
-                    Help us build a better learning experience.
-                </p>
-
+                <strong>StudyMate workspace</strong>
+                <p>Your private study space for PDFs, AI practice and focused learning.</p>
                 <p class="beta-limit-note">
                     Session limits: {{ beta_limits.chat_questions }} AI questions ·
                     {{ beta_limits.quiz_generations }} quizzes ·
                     {{ beta_limits.neb_generations }} NEB generations
                 </p>
-
-                <a href="https://docs.google.com/forms/d/10ueaxGmKfdtY13Scai-5SnJjstYABZxAuS6C1cVB2J0/viewform"
-                   target="_blank"
-                   rel="noopener noreferrer">
-                    Share feedback
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                </a>
+                <button type="button" class="beta-feedback-link" id="open-feedback">
+                    Share feedback <i class="fa-regular fa-message"></i>
+                </button>
             </div>
 
             <a href="/about" class="nav-item">
@@ -184,9 +180,9 @@
 
             <div class="topbar-actions">
 
-                <div class="system-status">
-                    <span class="status-indicator"></span>
-                    AI Assistant
+                <div class="system-status" id="system-status" aria-live="polite">
+                    <span class="status-indicator" id="system-status-indicator"></span>
+                    <span id="system-status-label">Checking services…</span>
                 </div>
 
                 <button class="theme-toggle"
@@ -233,7 +229,7 @@
                     <div class="welcome-meta">
                         <span class="beta-pill">
                             <span></span>
-                            Student Beta
+                            Your learning workspace
                         </span>
 
                         <span class="welcome-meta-text">
