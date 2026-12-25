@@ -140,7 +140,7 @@ If the topic is ambiguous, state the assumption in the response.
             core.app.logger.warning("NEB output validation failed: %s", error)
             return jsonify(success=False, message="StudyMate received an incomplete question set. Please try again."), 502
 
-    resource_id = core.save_study_resource(
+    saved_resource = core.save_study_resource(
         resource_type=f"neb_{mode}",
         title=title,
         content=content,
@@ -149,12 +149,13 @@ If the topic is ambiguous, state the assumption in the response.
     core.record_activity("neb_resource_generated", {"mode": mode, "grade": grade, "subject": subject})
     return jsonify(
         success=True,
-        resource_id=resource_id,
+        resource_id=saved_resource.get("id") if saved_resource else None,
+        storage=saved_resource.get("storage") if saved_resource else "unavailable",
         title=title,
         mode=mode,
         content=content,
         questions=questions,
-        saved=bool(resource_id),
+        saved=bool(saved_resource),
         notice="AI-generated practice support; verify syllabus-specific details against your current NEB textbook and teacher's guidance.",
     ), 200
 
