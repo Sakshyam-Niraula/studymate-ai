@@ -25,7 +25,7 @@ if not os.environ.get("FLASK_SECRET_KEY"):
         "FLASK_SECRET_KEY is not configured; sessions reset after restart."
     )
 
-UPLOAD_FOLDER = "uploads"
+UPLOAD_FOLDER = "/tmp/studymate-uploads"
 IS_PRODUCTION = bool(os.environ.get("RENDER") or os.environ.get("VERCEL"))
 app.config.update(
     UPLOAD_FOLDER=UPLOAD_FOLDER,
