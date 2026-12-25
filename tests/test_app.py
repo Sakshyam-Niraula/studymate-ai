@@ -126,6 +126,21 @@ class StudyMateAppTests(unittest.TestCase):
             user_id = session["user_id"]
         self.assertFalse(os.path.exists(os.path.join(self.temp_dir.name, user_id, "quiz.json")))
 
+    def test_admin_metrics_rejects_invalid_token(self):
+        with patch.dict(os.environ, {"STUDYMATE_ADMIN_TOKEN": "test-admin-token"}):
+            response = self.client.get(
+                "/api/admin/metrics",
+                headers={"Authorization": "Bearer wrong-token"},
+            )
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(response.get_json()["success"])
+
+    def test_admin_page_is_noindex_shell(self):
+        response = self.client.get("/admin")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"noindex,nofollow", response.data)
+        self.assertIn(b"Workspace analytics", response.data)
+
     def test_dashboard_summary_api_returns_student_metrics(self):
         expected = {
             "uploads": 2,
