@@ -1905,6 +1905,20 @@ def delete_account_data():
     return {"success": True, "message": "This browser session's StudyMate data has been deleted."}, 200
 
 
+@app.route("/healthz", methods=["GET"])
+def health_check():
+    return {"status": "ok", "service": "StudyMate AI"}, 200
+
+
+@app.route("/api/status", methods=["GET"])
+def service_status():
+    return {
+        "ai_ready": client is not None,
+        "cloud_storage_ready": supabase_configured(),
+        "workspace_mode": "anonymous_browser",
+    }, 200
+
+
 @app.route("/api/dashboard-summary", methods=["GET"])
 def dashboard_summary():
     return get_dashboard_summary(), 200
