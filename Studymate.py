@@ -350,7 +350,15 @@ def get_saved_study_resources():
                 timeout=12,
             )
             if response.status_code == 200:
-                return response.json()
+                cloud_items = response.json()
+                local_items = _read_local_list(_local_resources_path())
+                cloud_ids = {str(item.get("id")) for item in cloud_items if item.get("id")}
+                cloud_items.extend(
+                    item for item in local_items
+                    if str(item.get("id")) not in cloud_ids
+                )
+                cloud_items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+                return cloud_items[:100]
             app.logger.warning("Saved resource cloud read failed: status=%s", response.status_code)
         except requests.RequestException:
             app.logger.exception("Saved resource cloud read failed.")
