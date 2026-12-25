@@ -1617,6 +1617,53 @@ def submit_quiz():
 # FEEDBACK API
 # =========================================================
 
+# =========================================================
+# FOCUS SESSION API
+# =========================================================
+
+@app.route("/api/focus-sessions", methods=["POST"])
+def save_focus_session():
+    data = request.get_json(silent=True) or {}
+    session_type = str(data.get("session_type", "")).strip().lower()
+    try:
+        duration_minutes = int(data.get("duration_minutes", 0))
+    except (TypeError, ValueError):
+        duration_minutes = 0
+
+    if session_type not in {"focus", "short_break", "long_break"}:
+        return {"success": False, "message": "Invalid session type."}, 400
+    if duration_minutes < 1 or duration_minutes > 120:
+        return {"success": False, "message": "Invalid session duration."}, 400
+
+    entry = {
+        "user_id": get_user_id(),
+        "session_type": session_type,
+        "duration_minutes": duration_minutes,
+    }
+
+    if not supabase_configured():
+        return {
+            "success": True,
+            "storage": "local",
+            "message": "Session completed. Cloud sync is not configured yet."
+        }, 200
+
+    try:
+        response = requests.post(
+            f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/focus_sessions",
+            headers=supabase_headers({"Prefer": "return=minimal"}),
+            json=entry,
+            timeout=12,
+        )
+        if response.status_code not in (200, 201, 204):
+            app.logger.error("Focus session save failed: status=%s", response.status_code)
+            return {"success": False, "message": "Your focus session could not sync. It is still counted on this device."}, 502
+        return {"success": True, "storage": "persistent", "message": "Focus session synced."}, 200
+    except requests.RequestException:
+        app.logger.exception("Focus session sync request failed.")
+        return {"success": False, "message": "Network issue: session is counted on this device but could not sync."}, 502
+
+
 @app.route(
     "/feedback",
     methods=["POST"]
