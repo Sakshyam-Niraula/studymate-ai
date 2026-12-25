@@ -166,7 +166,7 @@ def beta_limit_message(kind):
         )
 
     return (
-        "You have used your 1 free quiz generation for this session. "
+        f"You have reached the Student Beta limit of {MAX_QUIZ_GENERATIONS} quiz generations for this session. "
         "Thanks for testing StudyMate!"
     )
 
