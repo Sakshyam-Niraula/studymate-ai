@@ -29,3 +29,8 @@ jobs:
         env:
           FLASK_SECRET_KEY: test-secret-key-for-ci-only
         run: python -m unittest discover -s tests -v
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check static/js/app.js
+          node --check static/js/admin.js
