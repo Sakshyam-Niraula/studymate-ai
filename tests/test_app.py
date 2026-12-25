@@ -126,6 +126,30 @@ class StudyMateAppTests(unittest.TestCase):
             user_id = session["user_id"]
         self.assertFalse(os.path.exists(os.path.join(self.temp_dir.name, user_id, "quiz.json")))
 
+    def test_pomodoro_session_endpoint_accepts_valid_focus_session(self):
+        response = self.client.post(
+            "/api/focus-sessions",
+            json={"session_type": "focus", "duration_minutes": 25},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["success"])
+
+    def test_pomodoro_session_endpoint_rejects_invalid_values(self):
+        invalid_payloads = [
+            {"session_type": "unknown", "duration_minutes": 25},
+            {"session_type": "focus", "duration_minutes": 0},
+            {"session_type": "focus", "duration_minutes": 121},
+        ]
+        for payload in invalid_payloads:
+            response = self.client.post("/api/focus-sessions", json=payload)
+            self.assertEqual(response.status_code, 400)
+
+    def test_dashboard_includes_pomodoro_workspace(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"pomodoro-app", response.data)
+        self.assertIn(b"Focus minutes today", response.data)
+
     def test_feedback_endpoint(self):
         response = self.client.post(
             "/feedback",
