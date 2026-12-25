@@ -476,7 +476,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     });
                     const data = await response.json();
                     if (!response.ok || !data.success) throw new Error(data.message || "Cloud sync unavailable.");
-                    status(data.storage === "persistent" ? "Focus session completed and synced." : "Focus session completed. Saved on this device; cloud sync is not configured.");
+                    status(data.storage === "persistent" ? "Focus session completed and synced." : "Focus session completed. Saved temporarily; cloud storage is not configured.");
                 } catch (error) {
                     status("Focus session completed and counted here. Cloud sync will retry on a future session.");
                     console.warn("Pomodoro sync:", error);
@@ -603,7 +603,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const savedMessage = data.storage === "cloud"
             ? "Saved to your StudyMate library."
             : (data.storage === "local"
-                ? "Saved on this device only. It may not survive browser or server storage cleanup."
+                ? "Saved temporarily for this session. It may disappear after a server restart because cloud storage is unavailable."
                 : "Generated for this session; saving is unavailable.");
         const saved = createText("p", "neb-saved-status", savedMessage);
         nebResult.appendChild(saved);
@@ -719,7 +719,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const focusSessions = document.getElementById("progress-focus-sessions");
             if (focusMinutes) focusMinutes.textContent = Number(data.focus_minutes || 0).toLocaleString();
             if (focusSessions) focusSessions.textContent = Number(data.focus_sessions || 0).toLocaleString();
-            if (sync) sync.textContent = data.synced ? "Synced to your account" : "Device session only";
+            if (sync) sync.textContent = data.synced ? "Cloud history synced" : "Temporary session storage";
         } catch (error) {
             if (sync) sync.textContent = "Progress temporarily unavailable";
         }
