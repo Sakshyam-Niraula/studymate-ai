@@ -107,6 +107,11 @@
                 <span>Study Tools</span>
             </a>
 
+            <a href="#pomodoro" class="nav-item">
+                <i class="fa-solid fa-stopwatch"></i>
+                <span>Focus Timer</span>
+            </a>
+
         </nav>
 
         <div class="sidebar-bottom">
@@ -331,6 +336,60 @@
 
                 </div>
 
+            </section>
+
+
+            <!-- POMODORO FOCUS TIMER -->
+
+            <section class="content-section pomodoro-section" id="pomodoro">
+                <div class="section-heading">
+                    <div>
+                        <h2>Focus mode</h2>
+                        <p>Work in focused intervals, then take a proper break.</p>
+                    </div>
+                    <span class="powered-label"><i class="fa-solid fa-bolt"></i> POMODORO</span>
+                </div>
+
+                <div class="pomodoro-card" id="pomodoro-app">
+                    <div class="pomodoro-main">
+                        <div class="pomodoro-topline">
+                            <span class="pomodoro-live-dot"></span>
+                            <span id="pomodoro-mode-label">FOCUS SESSION</span>
+                        </div>
+                        <div class="pomodoro-ring" id="pomodoro-ring">
+                            <div class="pomodoro-ring-inner">
+                                <strong id="pomodoro-time" role="timer" aria-live="off">25:00</strong>
+                                <span id="pomodoro-state">Ready when you are</span>
+                            </div>
+                        </div>
+                        <div class="pomodoro-controls">
+                            <button class="pomodoro-start" id="pomodoro-start" type="button"><i class="fa-solid fa-play"></i> Start focus</button>
+                            <button class="pomodoro-icon-btn" id="pomodoro-reset" type="button" aria-label="Reset timer" title="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+                            <button class="pomodoro-icon-btn" id="pomodoro-skip" type="button" aria-label="Skip to next session" title="Skip"><i class="fa-solid fa-forward-step"></i></button>
+                        </div>
+                        <div class="pomodoro-session-dots" id="pomodoro-dots" aria-label="Sessions in this cycle">
+                            <span class="active"></span><span></span><span></span><span></span>
+                        </div>
+                    </div>
+
+                    <div class="pomodoro-side">
+                        <div class="pomodoro-side-heading">
+                            <div class="pomodoro-side-icon"><i class="fa-solid fa-sliders"></i></div>
+                            <div><strong>Your focus rhythm</strong><span>Set a pace that works for you.</span></div>
+                        </div>
+                        <div class="pomodoro-settings">
+                            <label>Focus <span><input id="pomodoro-focus-length" type="number" min="5" max="90" value="25"> min</span></label>
+                            <label>Short break <span><input id="pomodoro-short-length" type="number" min="1" max="30" value="5"> min</span></label>
+                            <label>Long break <span><input id="pomodoro-long-length" type="number" min="5" max="60" value="15"> min</span></label>
+                        </div>
+                        <div class="pomodoro-stats">
+                            <div><strong id="pomodoro-today-minutes">0</strong><span>Focus minutes today</span></div>
+                            <div><strong id="pomodoro-today-sessions">0</strong><span>Completed sessions</span></div>
+                        </div>
+                        <p class="pomodoro-note"><i class="fa-solid fa-cloud-arrow-up"></i> Completed sessions sync to your StudyMate account when cloud storage is available.</p>
+                        <p class="pomodoro-status" id="pomodoro-status" role="status" aria-live="polite">Your timer is ready.</p>
+                    </div>
+                </div>
             </section>
 
 
