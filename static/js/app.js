@@ -520,4 +520,221 @@ document.addEventListener("DOMContentLoaded", () => {
         if (running && Number(deadline) <= Date.now()) tick();
         document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
     }
+
+    // NEB study studio
+    const nebForm = document.getElementById("neb-form");
+    const nebMode = document.getElementById("neb-mode");
+    const nebCountLabel = document.getElementById("neb-count-label");
+    const nebResult = document.getElementById("neb-result");
+    const nebGenerate = document.getElementById("neb-generate");
+    const createText = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = String(text);
+        return node;
+    };
+    const updateNebMode = () => {
+        if (nebCountLabel && nebMode) {
+            nebCountLabel.hidden = !["mcq", "short_answer"].includes(nebMode.value);
+        }
+    };
+    nebMode?.addEventListener("change", updateNebMode);
+    updateNebMode();
+
+    const renderNebResource = data => {
+        if (!nebResult) return;
+        nebResult.replaceChildren();
+        nebResult.appendChild(createText("h3", "neb-result-title", data.title || "Study session"));
+        nebResult.appendChild(createText("p", "neb-result-notice", data.notice || ""));
+        if (Array.isArray(data.questions)) {
+            const form = createText("form", "neb-question-form");
+            data.questions.forEach((question, index) => {
+                const card = createText("article", "neb-question-card");
+                card.appendChild(createText("span", "neb-question-number", "QUESTION " + (index + 1)));
+                card.appendChild(createText("h4", "", question.question));
+                if (Array.isArray(question.options)) {
+                    question.options.forEach((option, optionIndex) => {
+                        const label = createText("label", "neb-option");
+                        const radio = document.createElement("input");
+                        radio.type = "radio";
+                        radio.name = "neb-question-" + index;
+                        radio.value = String(optionIndex);
+                        radio.required = true;
+                        label.append(radio, createText("span", "", option));
+                        card.appendChild(label);
+                    });
+                } else {
+                    card.appendChild(createText("p", "neb-model-answer", question.answer));
+                    if (question.explanation) card.appendChild(createText("p", "neb-explanation", question.explanation));
+                }
+                form.appendChild(card);
+            });
+            if (data.mode === "mcq") {
+                const submit = createText("button", "primary-button", "Check my answers");
+                submit.type = "submit";
+                form.appendChild(submit);
+                form.addEventListener("submit", event => {
+                    event.preventDefault();
+                    let score = 0;
+                    data.questions.forEach((question, index) => {
+                        const selected = form.querySelector('input[name="neb-question-' + index + '"]:checked');
+                        const card = form.children[index];
+                        card.querySelectorAll(".neb-option").forEach((option, optionIndex) => {
+                            option.classList.toggle("is-correct", optionIndex === question.answer);
+                            option.classList.toggle("is-selected-wrong", selected && Number(selected.value) === optionIndex && optionIndex !== question.answer);
+                        });
+                        if (selected && Number(selected.value) === question.answer) score += 1;
+                        card.appendChild(createText("p", "neb-explanation", "Answer: " + question.options[question.answer] + (question.explanation ? " — " + question.explanation : "")));
+                    });
+                    form.querySelectorAll("input").forEach(input => { input.disabled = true; });
+                    submit.disabled = true;
+                    submit.textContent = "Score: " + score + " / " + data.questions.length;
+                    const scorePanel = createText("div", "neb-score", "You scored " + score + " out of " + data.questions.length + ".");
+                    form.prepend(scorePanel);
+                });
+            }
+            nebResult.appendChild(form);
+        } else {
+            const output = createText("div", "neb-text-output", typeof data.content === "string" ? data.content : JSON.stringify(data.content, null, 2));
+            nebResult.appendChild(output);
+        }
+        const saved = createText("p", "neb-saved-status", data.saved ? "Saved to your resource library." : "Generated for this session. Cloud saving is not available yet.");
+        nebResult.appendChild(saved);
+    };
+
+    nebForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (nebGenerate) {
+            nebGenerate.disabled = true;
+            nebGenerate.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparing your study session…';
+        }
+        if (nebResult) nebResult.replaceChildren(createText("p", "neb-loading", "StudyMate is preparing your material. This may take a little while…"));
+        try {
+            const payload = Object.fromEntries(new FormData(nebForm).entries());
+            const response = await fetch("/api/neb/generate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.message || "Could not generate this study session.");
+            renderNebResource(data);
+            loadSavedResources();
+            loadProgress();
+        } catch (error) {
+            if (nebResult) nebResult.replaceChildren(createText("p", "neb-error", error.message || "Something went wrong. Please try again."));
+        } finally {
+            if (nebGenerate) {
+                nebGenerate.disabled = false;
+                nebGenerate.innerHTML = 'Generate study material <i class="fa-solid fa-arrow-right"></i>';
+            }
+        }
+    });
+
+    // Saved resource library
+    const resourceList = document.getElementById("saved-resource-list");
+    const loadSavedResources = async () => {
+        if (!resourceList) return;
+        try {
+            const response = await fetch("/api/resources");
+            if (!response.ok) throw new Error("Saved resources could not be loaded.");
+            const data = await response.json();
+            resourceList.replaceChildren();
+            const resources = Array.isArray(data.resources) ? data.resources : [];
+            if (!resources.length) {
+                resourceList.appendChild(createText("p", "activity-empty", "Your saved notes, flashcards and practice sets will appear here."));
+                return;
+            }
+            resources.forEach(resource => {
+                const card = createText("article", "saved-resource-card");
+                const heading = createText("div", "saved-resource-heading");
+                const info = createText("div", "saved-resource-info");
+                info.appendChild(createText("span", "saved-resource-type", String(resource.resource_type || "study resource").replaceAll("_", " ")));
+                info.appendChild(createText("strong", "", resource.title || "Saved study resource"));
+                info.appendChild(createText("time", "", resource.created_at ? new Date(resource.created_at).toLocaleString() : ""));
+                const actions = createText("div", "saved-resource-actions");
+                const openButton = createText("button", "secondary-button", "Open");
+                openButton.type = "button";
+                const deleteButton = createText("button", "text-danger-button", "Delete");
+                deleteButton.type = "button";
+                actions.append(openButton, deleteButton);
+                heading.append(info, actions);
+                const preview = createText("pre", "saved-resource-preview");
+                preview.hidden = true;
+                preview.textContent = typeof resource.content === "string" ? resource.content : JSON.stringify(resource.content, null, 2);
+                openButton.addEventListener("click", () => {
+                    preview.hidden = !preview.hidden;
+                    openButton.textContent = preview.hidden ? "Open" : "Close";
+                });
+                deleteButton.addEventListener("click", async () => {
+                    if (!window.confirm("Delete this saved resource?")) return;
+                    deleteButton.disabled = true;
+                    try {
+                        const result = await fetch("/api/resources/" + encodeURIComponent(resource.id), { method: "DELETE" });
+                        const body = await result.json();
+                        if (!result.ok || !body.success) throw new Error(body.message || "Could not delete this resource.");
+                        card.remove();
+                        if (!resourceList.children.length) resourceList.appendChild(createText("p", "activity-empty", "No saved resources yet."));
+                    } catch (error) {
+                        window.alert(error.message);
+                        deleteButton.disabled = false;
+                    }
+                });
+                card.append(heading, preview);
+                resourceList.appendChild(card);
+            });
+        } catch (error) {
+            resourceList.replaceChildren(createText("p", "neb-error", error.message));
+        }
+    };
+    document.getElementById("refresh-resources")?.addEventListener("click", loadSavedResources);
+    loadSavedResources();
+
+    // Progress summary refreshes after new resources are generated.
+    const loadProgress = async () => {
+        const sync = document.getElementById("progress-sync");
+        try {
+            const response = await fetch("/api/dashboard-summary");
+            if (!response.ok) throw new Error("Progress unavailable");
+            const data = await response.json();
+            const fields = {
+                uploads: "progress-uploads",
+                questions: "progress-questions",
+                quizzes: "progress-quizzes",
+                flashcards: "progress-flashcards"
+            };
+            Object.entries(fields).forEach(([key, id]) => {
+                const node = document.getElementById(id);
+                if (node) node.textContent = Number(data[key] || 0).toLocaleString();
+            });
+            const focusMinutes = document.getElementById("progress-focus-minutes");
+            const focusSessions = document.getElementById("progress-focus-sessions");
+            if (focusMinutes) focusMinutes.textContent = Number(data.focus_minutes || 0).toLocaleString();
+            if (focusSessions) focusSessions.textContent = Number(data.focus_sessions || 0).toLocaleString();
+            if (sync) sync.textContent = data.synced ? "Synced to your account" : "Device session only";
+        } catch (error) {
+            if (sync) sync.textContent = "Progress temporarily unavailable";
+        }
+    };
+    loadProgress();
+
+    // Clear all data owned by this anonymous browser session.
+    document.getElementById("delete-my-data")?.addEventListener("click", async event => {
+        if (!window.confirm("Permanently delete this browser session's StudyMate data? This cannot be undone.")) return;
+        const button = event.currentTarget;
+        const status = document.getElementById("privacy-status");
+        button.disabled = true;
+        if (status) status.textContent = "Deleting your data…";
+        try {
+            const response = await fetch("/api/account/delete-data", { method: "POST" });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.message || "Data deletion failed.");
+            if (status) status.textContent = data.message;
+            window.setTimeout(() => window.location.reload(), 900);
+        } catch (error) {
+            if (status) status.textContent = error.message;
+            button.disabled = false;
+        }
+    });
+
 });
