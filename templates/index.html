@@ -6,6 +6,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    <!-- StudyMate AI brand icon -->
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}?v=1">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon.svg') }}?v=1">
+
     <!-- Google Search Console -->
     <meta name="google-site-verification"
           content="fDE0o-QannkI78z7h5qan8vagJgBqa0WvlM8ShQgkr8">
@@ -61,7 +65,7 @@
         <a href="/" class="brand">
 
             <div class="brand-icon">
-                <i class="fa-solid fa-graduation-cap"></i>
+                <img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="28" height="28">
             </div>
 
             <span>StudyMate<span class="brand-ai"> AI</span></span>
