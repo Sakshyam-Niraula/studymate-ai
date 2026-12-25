@@ -107,6 +107,16 @@
                 <span>Study Tools</span>
             </a>
 
+            <a href="#neb-learning" class="nav-item">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>NEB Learning</span>
+            </a>
+
+            <a href="#saved-resources" class="nav-item">
+                <i class="fa-solid fa-bookmark"></i>
+                <span>Saved Resources</span>
+            </a>
+
             <a href="#pomodoro" class="nav-item">
                 <i class="fa-solid fa-stopwatch"></i>
                 <span>Focus Timer</span>
@@ -336,6 +346,105 @@
 
                 </div>
 
+            </section>
+
+
+            <!-- NEB LEARNING WORKSPACE -->
+            <section class="content-section neb-section" id="neb-learning">
+                <div class="section-heading">
+                    <div>
+                        <h2>NEB learning studio</h2>
+                        <p>Study by grade, stream, subject and chapter. Generate explanations and practice.</p>
+                    </div>
+                    <span class="powered-label"><i class="fa-solid fa-graduation-cap"></i> NEB MODE</span>
+                </div>
+                <div class="neb-workspace">
+                    <form id="neb-form" class="neb-form">
+                        <div class="neb-form-intro">
+                            <span class="neb-icon"><i class="fa-solid fa-book-open"></i></span>
+                            <div><strong>Build a focused study session</strong><p>Choose what you are learning today.</p></div>
+                        </div>
+                        <div class="neb-form-grid">
+                            <label>Grade
+                                <select name="grade" required>
+                                    <option value="11">Grade 11</option>
+                                    <option value="12">Grade 12</option>
+                                </select>
+                            </label>
+                            <label>Stream
+                                <select name="stream" required>
+                                    <option value="science">Science</option>
+                                    <option value="management">Management</option>
+                                    <option value="humanities">Humanities</option>
+                                    <option value="law">Law</option>
+                                    <option value="education">Education</option>
+                                    <option value="general">General / Other</option>
+                                </select>
+                            </label>
+                            <label>Subject
+                                <input name="subject" maxlength="100" placeholder="e.g. Physics, Accountancy, English" required>
+                            </label>
+                            <label>Chapter or topic
+                                <input name="topic" maxlength="180" placeholder="e.g. Laws of Motion" required>
+                            </label>
+                            <label>Study activity
+                                <select name="mode" id="neb-mode">
+                                    <option value="mcq">Multiple-choice practice</option>
+                                    <option value="short_answer">Short-answer practice</option>
+                                    <option value="lesson">Explain this topic</option>
+                                    <option value="revision">Revision sheet</option>
+                                </select>
+                            </label>
+                            <label id="neb-count-label">Number of questions
+                                <select name="count">
+                                    <option value="5">5 questions</option>
+                                    <option value="10">10 questions</option>
+                                    <option value="15">15 questions</option>
+                                </select>
+                            </label>
+                        </div>
+                        <label class="neb-reference-label">Optional textbook excerpt or class notes
+                            <textarea name="reference_text" rows="3" maxlength="8000" placeholder="Paste a short excerpt if you want the AI to prioritise your exact class material…"></textarea>
+                        </label>
+                        <div class="neb-form-footer">
+                            <p><i class="fa-solid fa-circle-info"></i> AI-generated practice, not an official NEB paper. Check syllabus-specific details against your current textbook.</p>
+                            <button type="submit" class="primary-button" id="neb-generate">
+                                Generate study material <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </form>
+                    <div class="neb-result" id="neb-result" aria-live="polite">
+                        <div class="neb-empty">
+                            <i class="fa-solid fa-sparkles"></i>
+                            <strong>Your study session will appear here</strong>
+                            <span>Start with a topic you want to understand or practise.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SAVED RESOURCE LIBRARY -->
+            <section class="content-section saved-resources-section" id="saved-resources">
+                <div class="section-heading">
+                    <div><h2>Your saved resources</h2><p>Keep generated notes, summaries, flashcards and practice sets together.</p></div>
+                    <button type="button" class="secondary-button" id="refresh-resources"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+                <div class="saved-resource-list" id="saved-resource-list">
+                    <p class="activity-empty">Loading your saved resources…</p>
+                </div>
+            </section>
+
+            <!-- PRIVACY AND DATA CONTROLS -->
+            <section class="content-section privacy-section" id="privacy">
+                <div class="section-heading">
+                    <div><h2>Privacy and your data</h2><p>Control the study material and activity stored in this browser workspace.</p></div>
+                </div>
+                <div class="privacy-card">
+                    <div><strong>Delete my StudyMate data</strong><p>This removes this browser session's uploaded material, saved resources, feedback and activity history from StudyMate storage. This cannot be undone.</p></div>
+                    <button type="button" class="danger-button" id="delete-my-data">Delete my data</button>
+                </div>
+                <p class="privacy-note">This version uses a private anonymous browser workspace rather than a personal sign-in account. Your workspace is tied to this browser session and is not yet portable across devices.</p>
+                <p class="privacy-status" id="privacy-status" role="status" aria-live="polite"></p>
             </section>
 
 
