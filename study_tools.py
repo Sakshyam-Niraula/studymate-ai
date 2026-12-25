@@ -79,7 +79,7 @@ SOURCE MATERIAL:
 {source}
 >>>
 """
-    result = core.ask_gemini(prompt, fast=(tool_name == "flashcards"))
+    result = core.ask_gemini(prompt, fast=True)
     if core.is_ai_error(result):
         return render_template(
             "study_tool_result.html",
