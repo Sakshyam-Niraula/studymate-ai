@@ -757,7 +757,7 @@ def robots_txt():
     robots = """User-agent: *
 Allow: /
 
-Sitemap: https://studymate-ai-dydg.onrender.com/sitemap.xml
+Sitemap: https://studymate-s.vercel.app/sitemap.xml
 """
 
     return robots, 200, {
@@ -775,27 +775,27 @@ def sitemap():
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
     <url>
-        <loc>https://studymate-ai-dydg.onrender.com/</loc>
+        <loc>https://studymate-s.vercel.app/</loc>
     </url>
 
     <url>
-        <loc>https://studymate-ai-dydg.onrender.com/ai-study-assistant</loc>
+        <loc>https://studymate-s.vercel.app/ai-study-assistant</loc>
     </url>
 
     <url>
-        <loc>https://studymate-ai-dydg.onrender.com/ai-quiz-generator</loc>
+        <loc>https://studymate-s.vercel.app/ai-quiz-generator</loc>
     </url>
 
     <url>
-        <loc>https://studymate-ai-dydg.onrender.com/ai-pdf-study-tool</loc>
+        <loc>https://studymate-s.vercel.app/ai-pdf-study-tool</loc>
     </url>
 
     <url>
-        <loc>https://studymate-ai-dydg.onrender.com/how-it-works</loc>
+        <loc>https://studymate-s.vercel.app/how-it-works</loc>
     </url>
 
     <url>
-        <loc>https://studymate-ai-dydg.onrender.com/about</loc>
+        <loc>https://studymate-s.vercel.app/about</loc>
     </url>
 
 </urlset>
