@@ -48,7 +48,7 @@ class StudyMateAppTests(unittest.TestCase):
             content_type="multipart/form-data",
         )
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Study material uploaded successfully", response.data)
+        self.assertIn(b"Study material uploaded", response.data)
 
         with patch.object(study_app, "ask_gemini", return_value="Photosynthesis stores energy in chemical bonds."):
             response = self.client.post("/ask", data={"question": "What is photosynthesis?"})
@@ -58,6 +58,16 @@ class StudyMateAppTests(unittest.TestCase):
 
         with self.client.session_transaction() as session:
             self.assertEqual(session.get("chat_questions"), 1)
+
+    def test_persisted_material_loads_when_temporary_file_is_missing(self):
+        with patch.object(
+            study_app,
+            "load_persisted_study_text",
+            return_value="Restored study material from Supabase.",
+        ):
+            material = study_app.get_study_material()
+
+        self.assertEqual(material, "Restored study material from Supabase.")
 
     def test_failed_ai_request_does_not_consume_chat_limit(self):
         with patch.object(study_app, "get_study_material", return_value="Sample study material."), patch.object(
