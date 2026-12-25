@@ -104,6 +104,8 @@ SOURCE MATERIAL:
                 cards=[],
             ), 502
 
+    core.record_activity(f"{tool_name}_generated")
+
     return render_template(
         "study_tool_result.html",
         title=spec["title"],
