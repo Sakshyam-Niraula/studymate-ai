@@ -129,7 +129,7 @@ If the topic is ambiguous, state the assumption in the response.
 {reference_section}
 """
 
-    result = core.ask_gemini(prompt)
+    result = core.ask_gemini(prompt, fast=(mode in {"mcq", "short_answer"}))
     if core.is_ai_error(result):
         return jsonify(success=False, message=result), 503
 
