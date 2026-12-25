@@ -216,30 +216,77 @@ def supabase_headers(extra=None):
     return headers
 
 
-def record_activity(activity_type, metadata=None):
-    """Record privacy-conscious product activity; never store prompts or document text."""
-    if not supabase_configured():
+def _local_activity_path():
+    return os.path.join(get_user_folder(), "study_activity.json")
+
+
+def _local_focus_path():
+    return os.path.join(get_user_folder(), "focus_sessions.json")
+
+
+def _read_local_list(path):
+    try:
+        if not os.path.exists(path):
+            return []
+        with open(path, "r", encoding="utf-8") as file:
+            value = json.load(file)
+        return value if isinstance(value, list) else []
+    except (OSError, ValueError):
+        app.logger.exception("Could not read local workspace history.")
+        return []
+
+
+def _append_local_record(path, entry, limit=1000):
+    try:
+        items = _read_local_list(path)
+        items.insert(0, entry)
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(items[:limit], file, ensure_ascii=False)
+        return True
+    except (OSError, TypeError, ValueError):
+        app.logger.exception("Could not save local workspace history.")
         return False
+
+
+def save_local_focus_session(entry):
+    local_entry = dict(entry)
+    local_entry["id"] = str(uuid.uuid4())
+    local_entry["created_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    return _append_local_record(_local_focus_path(), local_entry)
+
+
+def record_activity(activity_type, metadata=None):
+    """Record counts and timestamps only; never store prompts or document text."""
     allowed = {
         "pdf_uploaded", "tutor_question", "quiz_generated", "quiz_completed",
-        "flashcards_generated", "notes_generated", "summary_generated", "neb_resource_generated"
+        "flashcards_generated", "notes_generated", "summary_generated",
+        "neb_resource_generated",
     }
     if activity_type not in allowed:
         return False
-    try:
-        response = requests.post(
-            f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/study_activity",
-            headers=supabase_headers({"Prefer": "return=minimal"}),
-            json={"user_id": get_user_id(), "activity_type": activity_type, "metadata": metadata or {}},
-            timeout=8,
-        )
-        if response.status_code not in (200, 201, 204):
-            app.logger.warning("Activity event was not stored: type=%s status=%s", activity_type, response.status_code)
-            return False
-        return True
-    except requests.RequestException:
-        app.logger.exception("Activity event request failed: type=%s", activity_type)
-        return False
+    entry = {
+        "id": str(uuid.uuid4()),
+        "user_id": get_user_id(),
+        "activity_type": activity_type,
+        "metadata": metadata or {},
+        "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    if supabase_configured():
+        try:
+            response = requests.post(
+                f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/study_activity",
+                headers=supabase_headers({"Prefer": "return=minimal"}),
+                json=entry,
+                timeout=8,
+            )
+            if response.status_code in (200, 201, 204):
+                return True
+            app.logger.warning("Activity event cloud write failed: type=%s status=%s", activity_type, response.status_code)
+        except requests.RequestException:
+            app.logger.exception("Activity event cloud write failed: type=%s", activity_type)
+    return _append_local_record(_local_activity_path(), entry)
+
+
 
 
 def _local_resources_path():
@@ -358,54 +405,85 @@ def get_dashboard_summary():
         "focus_minutes": 0, "focus_sessions": 0,
         "recent": [], "synced": False,
     }
-    if not supabase_configured():
-        return empty
-    try:
-        response = requests.get(
-            f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/study_activity",
-            headers=supabase_headers(),
-            params={"user_id": f"eq.{get_user_id()}", "select": "activity_type,created_at", "order": "created_at.desc", "limit": "1000"},
-            timeout=10,
-        )
-        if response.status_code != 200:
-            app.logger.warning("Dashboard activity query failed: status=%s", response.status_code)
-            return empty
-        rows = response.json()
-        summary = dict(empty)
-        summary["synced"] = True
-        mapping = {
-            "pdf_uploaded": "uploads", "tutor_question": "questions",
-            "quiz_generated": "quizzes", "flashcards_generated": "flashcards",
-            "notes_generated": "notes", "summary_generated": "summaries",
-            "neb_resource_generated": "neb_resources",
-        }
-        for row in rows:
-            key = mapping.get(row.get("activity_type"))
-            if key:
-                summary[key] += 1
-        summary["recent"] = rows[:8]
-        focus_response = requests.get(
-            f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/focus_sessions",
-            headers=supabase_headers(),
-            params={
-                "user_id": f"eq.{get_user_id()}",
-                "session_type": "eq.focus",
-                "select": "duration_minutes",
-                "limit": "1000",
-            },
-            timeout=10,
-        )
-        if focus_response.status_code == 200:
-            focus_rows = focus_response.json()
-            summary["focus_sessions"] = len(focus_rows)
-            summary["focus_minutes"] = sum(
-                int(item.get("duration_minutes", 0)) for item in focus_rows
+    rows = []
+    cloud_activity_ok = False
+    if supabase_configured():
+        try:
+            response = requests.get(
+                f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/study_activity",
+                headers=supabase_headers(),
+                params={
+                    "user_id": f"eq.{get_user_id()}",
+                    "select": "id,activity_type,created_at",
+                    "order": "created_at.desc",
+                    "limit": "1000",
+                },
+                timeout=10,
             )
-        return summary
-    except (requests.RequestException, ValueError):
-        app.logger.exception("Dashboard activity summary failed.")
-        return empty
+            if response.status_code == 200:
+                rows = response.json()
+                cloud_activity_ok = True
+            else:
+                app.logger.warning("Dashboard activity query failed: status=%s", response.status_code)
+        except requests.RequestException:
+            app.logger.exception("Dashboard activity query failed.")
 
+    local_rows = _read_local_list(_local_activity_path())
+    known_ids = {str(item.get("id")) for item in rows if item.get("id")}
+    rows.extend(item for item in local_rows if str(item.get("id")) not in known_ids)
+    rows.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+
+    summary = dict(empty)
+    mapping = {
+        "pdf_uploaded": "uploads", "tutor_question": "questions",
+        "quiz_generated": "quizzes", "flashcards_generated": "flashcards",
+        "notes_generated": "notes", "summary_generated": "summaries",
+        "neb_resource_generated": "neb_resources",
+    }
+    for row in rows:
+        key = mapping.get(row.get("activity_type"))
+        if key:
+            summary[key] += 1
+    summary["recent"] = rows[:8]
+
+    focus_rows = []
+    cloud_focus_ok = False
+    if supabase_configured():
+        try:
+            focus_response = requests.get(
+                f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/focus_sessions",
+                headers=supabase_headers(),
+                params={
+                    "user_id": f"eq.{get_user_id()}",
+                    "session_type": "eq.focus",
+                    "select": "id,duration_minutes,created_at",
+                    "order": "created_at.desc",
+                    "limit": "1000",
+                },
+                timeout=10,
+            )
+            if focus_response.status_code == 200:
+                focus_rows = focus_response.json()
+                cloud_focus_ok = True
+            else:
+                app.logger.warning("Focus history query failed: status=%s", focus_response.status_code)
+        except requests.RequestException:
+            app.logger.exception("Focus history query failed.")
+
+    local_focus = _read_local_list(_local_focus_path())
+    known_focus_ids = {str(item.get("id")) for item in focus_rows if item.get("id")}
+    focus_rows.extend(item for item in local_focus if str(item.get("id")) not in known_focus_ids)
+    summary["focus_sessions"] = len(focus_rows)
+    summary["focus_minutes"] = sum(
+        int(item.get("duration_minutes", 0))
+        for item in focus_rows
+        if item.get("session_type") == "focus"
+    )
+    summary["synced"] = bool(
+        supabase_configured() and cloud_activity_ok and cloud_focus_ok
+        and not local_rows and not local_focus
+    )
+    return summary
 
 def persist_study_session(filename, extracted_text, page_count, pdf_path):
     """Replace the current private PDF safely and remove the previous storage object."""
