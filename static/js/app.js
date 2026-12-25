@@ -739,4 +739,31 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+
+    // Honest service readiness indicator; never exposes configuration secrets.
+    fetch("/api/status")
+        .then(response => response.ok ? response.json() : Promise.reject(new Error("Status unavailable")))
+        .then(status => {
+            const label = document.getElementById("system-status-label");
+            const indicator = document.getElementById("system-status-indicator");
+            if (!label || !indicator) return;
+            const ready = Boolean(status.ai_ready);
+            label.textContent = ready ? (status.cloud_storage_ready ? "AI & cloud storage ready" : "AI ready · temporary storage") : "AI setup required";
+            indicator.classList.toggle("status-warning", !ready || !status.cloud_storage_ready);
+            indicator.title = status.cloud_storage_ready ? "Private cloud storage configured" : "Cloud persistence is not configured in this environment";
+        })
+        .catch(() => {
+            const label = document.getElementById("system-status-label");
+            if (label) label.textContent = "Service status unavailable";
+        });
+
+    document.getElementById("open-feedback")?.addEventListener("click", () => {
+        const panel = document.getElementById("site-feedback");
+        if (panel) {
+            panel.open = true;
+            panel.scrollIntoView({ behavior: "smooth", block: "end" });
+            document.getElementById("site-feedback-type")?.focus();
+        }
+    });
+
 });
