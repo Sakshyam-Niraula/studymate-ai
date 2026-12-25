@@ -492,7 +492,10 @@ def get_dashboard_summary():
         key = mapping.get(row.get("activity_type"))
         if key:
             summary[key] += 1
-    summary["recent"] = rows[:8]
+    summary["recent"] = [
+        row for row in rows
+        if row.get("activity_type") not in {"ai_request_succeeded", "ai_request_failed"}
+    ][:8]
 
     focus_rows = []
     cloud_focus_ok = False
@@ -2155,6 +2158,17 @@ def admin_metrics():
                     pass
             elif row.get("activity_type") == "ai_request_failed":
                 ai_failures += 1
+        for row in focus_rows:
+            user_id = row.get("user_id")
+            if user_id:
+                all_users.add(str(user_id))
+                created = row.get("created_at")
+                try:
+                    created_at = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
+                except (TypeError, ValueError):
+                    created_at = None
+                if created_at and created_at >= cutoff:
+                    active_users.add(str(user_id))
         focus_minutes = sum(int(row.get("duration_minutes", 0)) for row in focus_rows)
         average_response_ms = round(sum(response_times) / len(response_times)) if response_times else 0
         return {
