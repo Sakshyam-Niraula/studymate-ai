@@ -11,7 +11,7 @@ import fitz
 import Studymate as study_app
 
 
-class StudyMateAppTests(unittest.TestCase):
+class StudyMateAppTests(unittest.TestCase):  # includes async tutor response coverage
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.original_upload_folder = study_app.UPLOAD_FOLDER
