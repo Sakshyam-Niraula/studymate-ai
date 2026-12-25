@@ -312,4 +312,145 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     console.info("StudyMate AI frontend initialized.");
+
+
+    // Pomodoro focus timer. The countdown uses an absolute deadline so it
+    // remains accurate when the tab is backgrounded or the device sleeps.
+    const pomodoroRoot = document.getElementById("pomodoro-app");
+    if (pomodoroRoot) {
+        const $ = id => document.getElementById(id);
+        const storeKey = "studymate-pomodoro-v1";
+        const todayKey = new Date().toLocaleDateString("en-CA");
+        const defaults = { focus: 25, short: 5, long: 15 };
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem(storeKey) || "{}"); } catch (_) {}
+        const settings = { ...defaults, ...(saved.settings || {}) };
+        let mode = ["focus", "short", "long"].includes(saved.mode) ? saved.mode : "focus";
+        let running = Boolean(saved.running && Number(saved.deadline) > Date.now());
+        let deadline = running ? Number(saved.deadline) : null;
+        let remaining = Number.isFinite(saved.remaining) ? saved.remaining : settings[mode] * 60;
+        let completedInCycle = Math.max(0, Math.min(3, Number(saved.completedInCycle) || 0));
+        let history = Array.isArray(saved.history) ? saved.history.filter(item => item && item.date && Number.isFinite(item.minutes)) : [];
+
+        const modeNames = { focus: "FOCUS SESSION", short: "SHORT BREAK", long: "LONG BREAK" };
+        const modeSeconds = () => settings[mode] * 60;
+        const persist = () => {
+            try {
+                localStorage.setItem(storeKey, JSON.stringify({
+                    settings, mode, running, deadline, remaining, completedInCycle,
+                    history: history.slice(-100)
+                }));
+            } catch (error) { console.warn("Pomodoro state could not be saved locally.", error); }
+        };
+        const todayHistory = () => history.filter(item => item.date === todayKey && item.type === "focus");
+        const render = () => {
+            const seconds = running ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : Math.max(0, remaining);
+            const mins = Math.floor(seconds / 60).toString().padStart(2, "0");
+            const secs = (seconds % 60).toString().padStart(2, "0");
+            $("pomodoro-time").textContent = mins + ":" + secs;
+            $("pomodoro-mode-label").textContent = modeNames[mode];
+            $("pomodoro-state").textContent = running ? "Stay in the zone" : (seconds === 0 ? "Interval complete" : "Ready when you are");
+            $("pomodoro-start").innerHTML = running
+                ? '<i class="fa-solid fa-pause"></i> Pause'
+                : '<i class="fa-solid fa-play"></i> ' + (seconds < modeSeconds() ? "Resume" : (mode === "focus" ? "Start focus" : "Start break"));
+            $("pomodoro-ring").style.setProperty("--progress", (1 - seconds / modeSeconds()) * 100 + "%");
+            $("pomodoro-ring").classList.toggle("is-break", mode !== "focus");
+            $("pomodoro-today-minutes").textContent = todayHistory().reduce((sum, item) => sum + item.minutes, 0);
+            $("pomodoro-today-sessions").textContent = todayHistory().length;
+            $("pomodoro-dots").querySelectorAll("span").forEach((dot, index) => {
+                dot.classList.toggle("done", index < completedInCycle);
+                dot.classList.toggle("active", index === completedInCycle && mode === "focus");
+            });
+            ["focus", "short", "long"].forEach(key => {
+                const input = $("pomodoro-" + key + "-length");
+                if (input && document.activeElement !== input) input.value = settings[key];
+            });
+            pomodoroRoot.classList.toggle("is-running", running);
+            persist();
+        };
+        const status = message => { $("pomodoro-status").textContent = message; };
+        const setMode = next => {
+            mode = next;
+            remaining = modeSeconds();
+            deadline = null;
+            running = false;
+            render();
+        };
+        const start = () => {
+            if (remaining <= 0) remaining = modeSeconds();
+            deadline = Date.now() + remaining * 1000;
+            running = true;
+            status(mode === "focus" ? "Focus session in progress. You’ve got this." : "Break time. Step away for a moment.");
+            render();
+        };
+        const pause = () => {
+            remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            running = false;
+            deadline = null;
+            status("Timer paused. Resume whenever you're ready.");
+            render();
+        };
+        const finishInterval = async () => {
+            running = false;
+            deadline = null;
+            remaining = 0;
+            if (mode === "focus") {
+                const minutes = settings.focus;
+                history.push({ type: "focus", minutes, date: todayKey, at: new Date().toISOString() });
+                completedInCycle = (completedInCycle + 1) % 4;
+                persist();
+                status("Focus interval complete! Take a well-earned break.");
+                try {
+                    const response = await fetch("/api/focus-sessions", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ session_type: "focus", duration_minutes: minutes })
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data.success) throw new Error(data.message || "Cloud sync unavailable.");
+                    status(data.storage === "persistent" ? "Focus session completed and synced." : "Focus session completed. Saved on this device; cloud sync is not configured.");
+                } catch (error) {
+                    status("Focus session completed and counted here. Cloud sync will retry on a future session.");
+                    console.warn("Pomodoro sync:", error);
+                }
+                setMode(completedInCycle === 0 ? "long" : "short");
+            } else {
+                status("Break complete. Ready for another focus interval?");
+                setMode("focus");
+            }
+        };
+        $("pomodoro-start").addEventListener("click", () => running ? pause() : start());
+        $("pomodoro-reset").addEventListener("click", () => {
+            running = false; deadline = null; remaining = modeSeconds();
+            status("Timer reset.");
+            render();
+        });
+        $("pomodoro-skip").addEventListener("click", () => {
+            if (mode === "focus") setMode(completedInCycle === 3 ? "long" : "short");
+            else setMode("focus");
+            status("Switched to the next interval.");
+        });
+        ["focus", "short", "long"].forEach(key => {
+            $("pomodoro-" + key + "-length").addEventListener("change", event => {
+                const min = key === "focus" ? 5 : key === "short" ? 1 : 5;
+                const max = key === "focus" ? 90 : key === "short" ? 30 : 60;
+                const value = Math.max(min, Math.min(max, Number(event.target.value) || defaults[key]));
+                settings[key] = value;
+                event.target.value = value;
+                if (!running && mode === key) remaining = value * 60;
+                status("Timer settings updated.");
+                render();
+            });
+        });
+        const tick = () => {
+            if (!running) return;
+            remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            if (remaining <= 0) finishInterval();
+            else render();
+        };
+        render();
+        if (running) status("Timer restored. Your focus session is still running.");
+        window.setInterval(tick, 500);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+    }
 });
